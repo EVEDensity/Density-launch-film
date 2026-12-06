@@ -22,4 +22,4 @@
 | `08-water-caustics.jpg` | 原片 00:16.5，水纹局部 |
 | `09-first-frame.jpg` | 原片 00:00.4，开场拱廊 |
 
-采样时间来自原始 32 秒作品。样片音频由 `render_blockbuster.py` 按 128 BPM 生成。[原片 MP4](https://github.com/EVEDensity/Density-List/blob/62c70ba59aab0adebf2537f92b9f30e30b079580/reels/01/video.mp4) · [档案界面截图](https://github.com/EVEDensity/Density-List/blob/62c70ba59aab0adebf2537f92b9f30e30b079580/.impeccable/review/desktop.png)
+采样时间来自原始 32 秒作品。渲染时默认使用原配乐，加 `--score archive` 可生成带磁带机械声和四音旋律的试配版。[原片 MP4](https://github.com/EVEDensity/Density-List/blob/62c70ba59aab0adebf2537f92b9f30e30b079580/reels/01/video.mp4) · [档案界面截图](https://github.com/EVEDensity/Density-List/blob/62c70ba59aab0adebf2537f92b9f30e30b079580/.impeccable/review/desktop.png)

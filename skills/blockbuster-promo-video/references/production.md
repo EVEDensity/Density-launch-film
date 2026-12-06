@@ -38,6 +38,20 @@ uv run --no-project --python 3.12 --with numpy --with 'pillow>=9.1' python (Join
 
 Choose a fresh filename for a new iteration. The renderer's FFmpeg command overwrites an existing file at `--output`.
 
+### Choose a score
+
+| Option | Soundtrack |
+| --- | --- |
+| Omit `--score`, or pass `--score original` | The original 128 BPM trailer score with kick, arpeggio, accelerating snare roll, and sustained chord at the reveal. |
+| `--score archive` | The Reel 01 alternate score with synthesized tape clicks and a four-note motif. Percussion varies between chapters, the break lands before the reveal, and the motif returns in the finale. The renderer aligns the title and chapter cues to the storyboard's beat grid and applies loudness normalization to this score. |
+
+To compare the soundtracks, use the same storyboard and media for both renders and give the Archive render a separate filename.
+
+```powershell
+$archiveVideo = Join-Path $renders 'launch-v01-archive.mp4'
+uv run --no-project --python 3.12 --with numpy --with 'pillow>=9.1' python (Join-Path $skillRoot 'scripts/render_blockbuster.py') --config $storyboard --media $mediaDir --score archive --output $archiveVideo
+```
+
 ## Verify
 
 Use the same path variables from above and set `$video` to the existing export. The verifier requires Python 3.10 or later and `ffprobe` on `PATH`. Frame export also requires `ffmpeg`. The verifier uses the Python standard library.

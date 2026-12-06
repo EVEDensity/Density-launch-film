@@ -256,6 +256,8 @@ def main() -> None:
     parser.add_argument("--config", required=True, help="Path to storyboard JSON config")
     parser.add_argument("--media", required=True, help="Directory with downloaded <key>.jpg photos")
     parser.add_argument("--output", required=True, help="Output MP4 file path")
+    parser.add_argument("--score", choices=("original", "archive"), default="original",
+                        help="Soundtrack preset (default: original)")
     args = parser.parse_args()
 
     with open(args.config, "r", encoding="utf-8") as f:
@@ -296,7 +298,14 @@ def main() -> None:
 
     with tempfile.TemporaryDirectory() as tmpdir:
         wav_path = os.path.join(tmpdir, "score.wav")
-        synthesize_audio(wav_path, duration, bpm)
+        audio_options = []
+        if args.score == "archive":
+            from archive_score import synthesize_archive_audio
+
+            synthesize_archive_audio(wav_path, duration, bpm, len(cfg.get("slams", ())), len(chapters))
+            audio_options = ["-af", "loudnorm=I=-15:TP=-3.3:LRA=10", "-ar", "44100"]
+        else:
+            synthesize_audio(wav_path, duration, bpm)
 
         cmd = [
             "ffmpeg", "-y", "-v", "error",
@@ -304,7 +313,7 @@ def main() -> None:
             "-s", f"{W}x{H}", "-pix_fmt", "rgb24", "-r", str(FPS),
             "-i", "-", "-i", wav_path,
             "-c:v", "libx264", "-preset", "fast", "-crf", "19", "-pix_fmt", "yuv420p",
-            "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest",
+            *audio_options, "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest",
             args.output,
         ]
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)

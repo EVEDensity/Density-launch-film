@@ -25,6 +25,7 @@ blockbuster-promo-video/
 │   └── production.md                 # Storyboard, renderer, and verification workflow
 ├── scripts/
 │   ├── fetch_media.py                # Fetch high-res public photos (NASA API / Wikimedia Commons)
+│   ├── archive_score.py              # Synthesize the optional Archive soundtrack
 │   ├── render_blockbuster.py         # JSON-driven 128 BPM video + audio renderer (Python + FFmpeg)
 │   └── verify_render.py              # Check an existing MP4 and optionally extract stills
 └── templates/
@@ -55,6 +56,8 @@ python3 scripts/verify_render.py \
   --media ./media_spacex \
   --video spacex_blockbuster_60s.mp4
 ```
+
+The render command uses the original soundtrack by default. See the [score choices](references/production.md#choose-a-score) to make an Archive version.
 
 ## Use as an AI Agent Skill
 
