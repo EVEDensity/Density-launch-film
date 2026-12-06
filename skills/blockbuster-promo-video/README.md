@@ -1,4 +1,4 @@
-# Blockbuster Promo Video Skill (`blockbuster-promo-skill`)
+# Blockbuster Promo Video Skill (`blockbuster-promo-video`)
 
 > 用 AI 一句话 + 纯代码，自动抓取真实影像、合成 128 BPM 电影预告片配乐，一键渲染「瑞士极简排版 × 强节奏卡点」大片。
 
@@ -16,7 +16,7 @@ An open-source AI Agent Skill & standalone Python/Remotion toolkit for generatin
 ## Directory Structure
 
 ```text
-blockbuster-promo-skill/
+blockbuster-promo-video/
 ├── SKILL.md                          # AI Agent Skill instructions (Claude / Gemini / Cursor)
 ├── README.md                         # Documentation
 ├── LICENSE                           # MIT License
@@ -29,6 +29,8 @@ blockbuster-promo-skill/
 ```
 
 ## Quick Start
+
+Run these commands from the `skills/blockbuster-promo-video/` directory. For the Density film's existing storyboard and assets, see the [project README](../../README.md).
 
 ```bash
 pip install numpy pillow
@@ -46,7 +48,7 @@ python3 scripts/render_blockbuster.py \
 
 ## Use as an AI Agent Skill
 
-Copy this folder (or `SKILL.md` + `scripts/` + `templates/`) into your agent's skills directory (e.g., `.claude/skills/blockbuster-promo-skill` or your Gemini Skills Manager), then prompt:
+Copy this folder (or `SKILL.md` + `scripts/` + `templates/`) into your agent's skills directory (e.g., `.claude/skills/blockbuster-promo-video` or your Gemini Skills Manager), then prompt:
 
 > "Use `blockbuster-promo-video` to create a 60-second 128 BPM blockbuster promo video for [your topic/brand/year]."
 

@@ -21,8 +21,8 @@ End-to-end production workflow and executable renderer for 50–60s, 128 BPM bea
 
 1. **Research & Fact-Check Milestones**: For real-world recaps or company films (e.g., SpaceX, Year in Review), verify exact dates, numbers, and milestones first.
 2. **Generate Storyboard JSON**: Create a JSON config matching `templates/example_spacex_config.json` with `opening_word`, `slams`, `chapters`, `climax_stamps`, and `outro`.
-3. **Fetch Public High-Res Media**: Run `scripts/fetch_media.py` to pull clean landscape imagery from NASA Images API and Wikimedia Commons (or supply your own photos/AI clips in the configured `photo_dir`).
-4. **Render Finished MP4**: Run `scripts/render_blockbuster.py --config <your_config.json> --output <output.mp4>` to synthesize the 128 BPM trailer score and render the beat-locked H.264 + AAC video via `ffmpeg`.
+3. **Fetch Public High-Res Media**: Run `scripts/fetch_media.py --config <your_config.json> --out <media_dir>` from the skill directory, or point the renderer at a directory containing your own `<key>.jpg` photos.
+4. **Render Finished MP4**: Run `scripts/render_blockbuster.py --config <your_config.json> --media <media_dir> --output <output.mp4>` from the skill directory to synthesize the 128 BPM trailer score and render the beat-locked H.264 + AAC video via `ffmpeg`.
 5. **Optional Remotion Upgrade**: For 4K React/WebGL motion graphics or swapping in AI-generated MP4 clips (Kling / Veo / Seedance), drop `templates/RemotionPromoSkeleton.tsx` into a Remotion project.
 
 ## Requirements
