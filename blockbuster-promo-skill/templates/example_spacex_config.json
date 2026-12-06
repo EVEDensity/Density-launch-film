@@ -1,0 +1,131 @@
+{
+  "bpm": 128,
+  "duration_sec": 60,
+  "accent_rgb": [
+    255,
+    107,
+    43
+  ],
+  "opening_word": "STARSHIP",
+  "opening_sub": "SPACEX  ·  2026 航天史诗大片",
+  "opening_tag": "./STARBASE_TX // T-00:00:10",
+  "media": [
+    {
+      "key": "01_ignition",
+      "source": "nasa",
+      "query": "SpaceX Falcon launch liftoff"
+    },
+    {
+      "key": "02_falcon9",
+      "source": "nasa",
+      "query": "SpaceX Falcon 9 launch Kennedy Space Center"
+    },
+    {
+      "key": "03_starship",
+      "source": "wiki",
+      "query": "SpaceX Starship launch Starbase"
+    },
+    {
+      "key": "04_orbit",
+      "source": "nasa",
+      "query": "Earth horizon from International Space Station sunrise"
+    },
+    {
+      "key": "05_starlink",
+      "source": "nasa",
+      "query": "Earth city lights night orbit space"
+    },
+    {
+      "key": "06_mars",
+      "source": "nasa",
+      "query": "Mars surface Curiosity landscape"
+    }
+  ],
+  "slams": [
+    {
+      "text": "They said.",
+      "sub": "曾 经 所 有 人 都 说",
+      "dark": true
+    },
+    {
+      "text": "Reusable.",
+      "sub": "完 全 可 复 用 火 箭",
+      "dark": false
+    },
+    {
+      "text": "Impossible.",
+      "sub": "不 可 能 实 现",
+      "dark": true
+    },
+    {
+      "text": "WATCH.",
+      "sub": "直 到 2026 年",
+      "dark": false
+    }
+  ],
+  "chapters": [
+    {
+      "media_index": 1,
+      "title_en": "FALCON 9 · REUSABILITY",
+      "title_zh": "猎鹰九号 · 改写全球航天发射经济学",
+      "path": "./starbase/01_falcon9/reuse.log",
+      "telemetry": "ALT 042 MI | VEL 5,400 MPH",
+      "badge": "REUSABLE"
+    },
+    {
+      "media_index": 2,
+      "title_en": "STARSHIP V3 · 33 RAPTOR 3",
+      "title_zh": "FLIGHT 12 · 124.4 米星舰三代首飞",
+      "path": "./starbase/02_flight12/v3_debut.log",
+      "telemetry": "ALT 088 MI | VEL 11,200 MPH",
+      "badge": "33 ENGINES"
+    },
+    {
+      "media_index": 3,
+      "title_en": "FIRST ORBIT · 26 STARLINK",
+      "title_zh": "FLIGHT 14 · 首次入轨部署星链 V3 卫星",
+      "path": "./starbase/03_flight14/orbit_170mi.log",
+      "telemetry": "ALT 170 MI | VEL 17,500 MPH",
+      "badge": "FIRST ORBIT"
+    },
+    {
+      "media_index": 0,
+      "title_en": "SHIP 42 · TOWER CATCH",
+      "title_zh": "FLIGHT 15 · 人类首次塔架“筷子”夹星舰",
+      "path": "./starbase/04_flight15/ship_catch.log",
+      "telemetry": "ALT 012 MI | VEL 1,850 MPH",
+      "badge": "CAUGHT"
+    },
+    {
+      "media_index": 4,
+      "title_en": "STARMIND · ORBITAL CLOUD",
+      "title_zh": "星链与轨道超算星座 · 连接地球与深空",
+      "path": "./starbase/05_starmind/orbital_ai.log",
+      "telemetry": "ALT 340 MI | VEL 17,200 MPH",
+      "badge": "1M SATS"
+    },
+    {
+      "media_index": 5,
+      "title_en": "LUNAR TO MARS HORIZON",
+      "title_zh": "从月球到火星 · 多行星文明的下一程",
+      "path": "./starbase/06_mars/multiplanetary.log",
+      "telemetry": "MARS TRANSFER | VEL 24,500 MPH",
+      "badge": "MARS BOUND"
+    }
+  ],
+  "climax_stamps": [
+    "33 ENGINES",
+    "124 METERS",
+    "ORBIT",
+    "STARLINK V3",
+    "SHIP CAUGHT",
+    "STARMIND",
+    "MARS",
+    "SPACEX"
+  ],
+  "outro": {
+    "headline": "Making life multiplanetary.",
+    "brand": "S P A C E X   ·   2 0 2 6",
+    "path": "./starbase_tx/multiplanetary.end"
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "bpm": 128,
+  "duration_sec": 60,
+  "accent_rgb": [218, 65, 44],
+  "opening_word": "DENSITY",
+  "opening_sub": "Density | AI魔法师",
+  "opening_tag": "DENSITY / BROADCAST ARCHIVE",
+  "media": [
+    {"key": "poolrooms-wide", "source_url": "https://github.com/EVEDensity/Density-List/blob/main/reels/01/video.mp4", "source_second": 6},
+    {"key": "cassette-rack", "source_url": "https://github.com/EVEDensity/Density-List/blob/main/.impeccable/review/desktop.png"},
+    {"key": "test-signal", "source_url": "https://github.com/EVEDensity/Density-List/blob/main/.impeccable/review/screening.png"},
+    {"key": "poolrooms-skylight", "source_url": "https://github.com/EVEDensity/Density-List/blob/main/reels/01/video.mp4", "source_second": 11},
+    {"key": "poolrooms-stairs", "source_url": "https://github.com/EVEDensity/Density-List/blob/main/reels/01/video.mp4", "source_second": 16},
+    {"key": "poolrooms-float", "source_url": "https://github.com/EVEDensity/Density-List/blob/main/reels/01/video.mp4", "source_second": 22},
+    {"key": "poolrooms-dusk", "source_url": "https://github.com/EVEDensity/Density-List/blob/main/reels/01/video.mp4", "source_second": 28},
+    {"key": "archive-bay", "source_url": "https://github.com/EVEDensity/Density-List/blob/main/.impeccable/review/desktop.png"}
+  ],
+  "slams": [
+    {"text": "ONE TAPE.", "sub": "一盘磁带。", "dark": true, "flash_media_index": 1},
+    {"text": "ONE WORLD.", "sub": "一个世界。", "dark": false, "flash_media_index": 0},
+    {"text": "PRESS PLAY.", "sub": "按下播放。", "dark": true, "flash_media_index": 2}
+  ],
+  "chapters": [
+    {
+      "media_index": 7,
+      "title_en": "BROADCAST ARCHIVE",
+      "title_zh": "把 AI 影像装进一间放映室",
+      "path": "./broadcast_archive/",
+      "telemetry": "DENSITY / ARCHIVE",
+      "badge": "ARCHIVE"
+    },
+    {
+      "media_index": 1,
+      "title_en": "LOAD THE TAPE",
+      "title_zh": "从磁带架挑一盘，插入放映机",
+      "path": "./archive/betacam",
+      "telemetry": "BETACAM / SELECT",
+      "badge": "INSERT"
+    },
+    {
+      "media_index": 2,
+      "title_en": "SIGNAL ON",
+      "title_zh": "亮起的是画面，旁边是它的原始提示词",
+      "path": "./reels/01/prompt.txt",
+      "telemetry": "CRT / SCREENING",
+      "badge": "PLAY"
+    },
+    {
+      "media_index": 0,
+      "title_en": "INFINITE POOLROOMS",
+      "title_zh": "第一盘：无尽泳池",
+      "path": "./reels/01/video.mp4",
+      "telemetry": "REEL 01 / 00:32",
+      "badge": "REEL 01"
+    },
+    {
+      "media_index": 3,
+      "title_en": "FOLLOW THE LIGHT",
+      "title_zh": "沿着天窗的光，走进下一座水池",
+      "path": "./reels/01/experience.html",
+      "telemetry": "REEL 01 / 00:11",
+      "badge": "ENTER"
+    },
+    {
+      "media_index": 5,
+      "title_en": "THE ROOM REPEATS",
+      "title_zh": "水面静下来，下一间仍是这一间",
+      "path": "./reels/01/notes/hold",
+      "telemetry": "REEL 01 / 00:22",
+      "badge": "HOLD"
+    }
+  ],
+  "climax_stamps": ["ARCHIVE", "TAPE IN", "PLAY", "LIGHT", "DRIFT", "LOOP", "REEL 01", "DENSITY"],
+  "outro": {
+    "headline": "One tape. One world.",
+    "brand": "Density | AI魔法师",
+    "path": "evedensity.github.io/Density-List",
+    "media_index": 0
+  }
+}
