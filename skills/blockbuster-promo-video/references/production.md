@@ -14,7 +14,7 @@ Start from the [example storyboard](../templates/example_spacex_config.json). Th
 | `slams[]` | One or more title cards with `text`, optional `sub`, `dark`, and `flash_media_index`. |
 | `chapters[]` | One or more chapters with `media_index`, `title_en`, `title_zh`, and `path`, plus optional `telemetry` and `badge`. `path` is a displayed label. |
 | `climax_stamps[]` | Short text strings cycled during the accelerating montage. If supplied, use at least one. |
-| `outro` | `headline`, `brand`, and `path` for the sign-off. Optional `media_index` holds one image in the capsule. |
+| `outro` | `headline`, `brand`, and `path` for the sign-off. Omit `media_index` for the montage ending. Set it when the brief calls for a single image in the capsule. |
 
 Media indices start at zero. Keep an index within the media list to make the storyboard's choice unambiguous. Use the film's local JPEGs when they are available. For a storyboard with `media[].source` and `media[].query`, the bundled [`fetch_media.py`](../scripts/fetch_media.py) accepts `--config` and `--out` to fetch candidate images. Check that the selected images match the captions and that their sources permit the intended use.
 
@@ -46,4 +46,4 @@ Use the same path variables from above and set `$video` to the existing export. 
 uv run --no-project --python 3.12 python (Join-Path $skillRoot 'scripts/verify_render.py') --config $storyboard --media $mediaDir --video $video --frames-dir (Join-Path $renders 'review-v01')
 ```
 
-The JSON report goes to stdout. It checks that storyboard JPEGs are present and non-empty, the video is 1280 × 720 at 30 fps, the duration matches the storyboard within one frame, and the MP4 has stereo audio. Expect exit code `0` for a pass and `1` for a failed check. With `--frames-dir`, the script exports one midpoint JPEG for each act present after the checks pass. Repeat exports for the same video name refresh those JPEGs. Use the sampled frames and the MP4 to review image choices, readable text, motion, and sound.
+The JSON report goes to stdout. It checks that storyboard JPEGs are present and non-empty, the video is 1280 × 720 at 30 fps, the duration matches the storyboard within one frame, and the MP4 has stereo audio. Expect exit code `0` for a pass and `1` for a failed check. With `--frames-dir`, the script exports one midpoint JPEG for each act present after the checks pass. Repeat exports for the same video name refresh those JPEGs. For a montage ending, also watch the capsule after the title appears and confirm that distinct images keep rotating through the final seconds. The midpoint JPEG alone captures only one image from that sequence.

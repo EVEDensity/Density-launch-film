@@ -1,0 +1,35 @@
+{
+  "bpm": 128,
+  "duration_sec": 60,
+  "accent_rgb": [106, 222, 195],
+  "opening_word": "REEL 01",
+  "opening_sub": "无尽泳池 · Density | AI魔法师",
+  "opening_tag": "BROADCAST ARCHIVE  /  INFINITE POOLROOMS",
+  "media": [
+    {"key": "01-return-wide"},
+    {"key": "02-light-well"},
+    {"key": "03-waterline"},
+    {"key": "04-tape-rack"},
+    {"key": "05-tiled-steps"},
+    {"key": "06-ring-detail"},
+    {"key": "07-light-fades"},
+    {"key": "08-water-caustics"},
+    {"key": "09-first-frame"}
+  ],
+  "slams": [
+    {"text": "SELECT.", "sub": "选一盘磁带。", "dark": true, "flash_media_index": 3},
+    {"text": "PLAY.", "sub": "贴近水面。", "dark": false, "flash_media_index": 2},
+    {"text": "STEP IN.", "sub": "走进拱廊。", "dark": true, "flash_media_index": 4},
+    {"text": "STAY.", "sub": "等光暗下来。", "dark": false, "flash_media_index": 6}
+  ],
+  "chapters": [
+    {"media_index": 3, "title_en": "THE TAPE RACK", "title_zh": "在广播档案里，点击一盘 3D 磁带播放作品", "path": "BROADCAST ARCHIVE / INTERACTIVE 3D TAPES", "telemetry": "ARCHIVE / REEL 01", "badge": "BETACAM"},
+    {"media_index": 2, "title_en": "AT THE WATERLINE", "title_zh": "镜头贴近水面，拱廊向远处延伸", "path": "REEL 01 / AT WATER LEVEL", "telemetry": "SOURCE 00:07.8 / 00:32", "badge": "ESTABLISH"},
+    {"media_index": 1, "title_en": "FOLLOW THE LIGHT", "title_zh": "视线转向圆形天窗，光落进白瓷砖拱顶", "path": "REEL 01 / ROUND SKYLIGHT", "telemetry": "SOURCE 00:12.5 / 00:32", "badge": "DRIFT"},
+    {"media_index": 4, "title_en": "STAIRS INTO WATER", "title_zh": "泳池漫过台阶，一只泳圈漂在水面上", "path": "REEL 01 / SUBMERGED STEPS", "telemetry": "SOURCE 00:14.6 / 00:32", "badge": "DRIFT"},
+    {"media_index": 6, "title_en": "WHEN LIGHT FADES", "title_zh": "镜头回到长廊，明亮的水面变成一片幽绿", "path": "REEL 01 / RETURN TO THE HALL", "telemetry": "SOURCE 00:29.4 / 00:32", "badge": "HOLD"},
+    {"media_index": 0, "title_en": "BEYOND THE REEL", "title_zh": "看完 32 秒原片，还能读提示词、看分段注记并进入互动场景", "path": "BROADCAST ARCHIVE / PROMPT + TIMECODES + SCENE", "telemetry": "REEL 01 / 00:32", "badge": "EXPLORE"}
+  ],
+  "climax_stamps": ["REWIND", "LIGHT", "DRIFT", "INSERT", "STAIRS", "WATER", "HOLD", "REFLECT", "RETURN"],
+  "outro": {"headline": "Enter the archive.", "brand": "Density | AI魔法师", "path": "evedensity.github.io/Density-List/"}
+}

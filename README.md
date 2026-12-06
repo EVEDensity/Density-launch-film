@@ -10,6 +10,7 @@ Density 的原版发布片，60 秒，128 BPM。
 | --- | --- |
 | [`skills/blockbuster-promo-video/`](skills/blockbuster-promo-video/) | Agent 入口、风格和制作参考、素材抓取、渲染、验片和示例模板 |
 | [`films/density-launch/`](films/density-launch/) | Density 的 [JSON 分镜](films/density-launch/launch-film.json)和原始素材 |
+| [`films/reel-01/`](films/reel-01/) | 《无尽泳池》轮播片尾的 [JSON 分镜](films/reel-01/launch-film.json)和[素材映射](films/reel-01/SOURCES.md) |
 
 ## 从 Agent 调用
 
