@@ -1,0 +1,13 @@
+{
+  "name": "density-film",
+  "owner": {
+    "name": "EVEDensity"
+  },
+  "plugins": [
+    {
+      "name": "blockbuster-promo-video",
+      "source": "./plugin",
+      "description": "Storyboard, render and verify Density launch films."
+    }
+  ]
+}

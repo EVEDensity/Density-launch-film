@@ -2,7 +2,7 @@
 """
 JSON-driven 128 BPM Blockbuster Promo Video Renderer (Python + Pillow + NumPy + FFmpeg).
 Usage:
-  python3 scripts/render_blockbuster.py --config templates/example_spacex_config.json --media ./media --output out.mp4
+  python3 core/render/render_blockbuster.py --config styles/blockbuster-promo-video/templates/example_spacex_config.json --media ./media --output out.mp4
 """
 
 import argparse

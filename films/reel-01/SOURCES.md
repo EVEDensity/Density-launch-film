@@ -6,7 +6,7 @@
 
 ## 本地复现
 
-按下表从原片和桌面截图准备九张 JPEG。此前独立 Agent 的素材可直接从本地 `films/density-launch/renders/agent-demo/media/` 使用。重新取帧时，可把素材放在本片的 `renders/source-media/`。分镜的片尾按 `media` 顺序循环，128 BPM 时约每 0.72 秒换图。[分镜](launch-film.json) · [Skill 渲染命令](../../skills/blockbuster-promo-video/references/production.md#render)
+按下表从原片和桌面截图准备九张 JPEG。此前独立 Agent 的素材可直接从本地 `films/density-launch/renders/agent-demo/media/` 使用。重新取帧时，可把素材放在本片的 `renders/source-media/`。分镜的片尾按 `media` 顺序循环，128 BPM 时约每 0.72 秒换图。[分镜](launch-film.json) · [Skill 渲染命令](../../DIRECTOR.md#render)
 
 ## 素材映射
 
