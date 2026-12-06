@@ -8,7 +8,7 @@ An open-source AI Agent Skill & standalone Python/Remotion toolkit for generatin
 
 - **Letter-Mask Opening**: Oversized display typography on warm ivory (`#F4F3EE`) masking half-beat rapid-fire footage, zooming seamlessly through the letterforms.
 - **Kinetic Word Slams**: High-contrast ivory/obsidian beat-locked typography bursts.
-- **Cinema-Graded Chapters + Live Telemetry HUD**: Automated teal-orange/aerospace LUT, 2.35:1 cinema letterbox bars, beat-0 flash + zoom-punch, mid-chapter accent badges, and live monospace path/telemetry readouts.
+- **Cinema-Graded Chapters + Live Telemetry HUD**: Color grading, letterbox bars, opening flashes and zoom, optional chapter badges, and live monospace path and telemetry readouts.
 - **Accelerating Strobe Climax + 0.2s Vacuum Drop**: Double-time to quad-time montage synced to an accelerating snare roll, cutting to 0.2s silence before the finale impact.
 - **Ending Capsule Video Window**: Smooth collapse into a centered rounded pill video window on warm ivory.
 - **Built-in 128 BPM Trailer Score**: Procedural stereo soundtrack with sub-bass Braaam, punchy kick/snare/16th-hats, synth arpeggio, snare roll riser, and triumphant finale chord.
@@ -20,9 +20,13 @@ blockbuster-promo-video/
 ├── SKILL.md                          # AI Agent Skill instructions (Claude / Gemini / Cursor)
 ├── README.md                         # Documentation
 ├── LICENSE                           # MIT License
+├── references/
+│   ├── style.md                      # Original creative rules and act timings
+│   └── production.md                 # Storyboard, renderer, and verification workflow
 ├── scripts/
 │   ├── fetch_media.py                # Fetch high-res public photos (NASA API / Wikimedia Commons)
-│   └── render_blockbuster.py         # JSON-driven 128 BPM video + audio renderer (Python + FFmpeg)
+│   ├── render_blockbuster.py         # JSON-driven 128 BPM video + audio renderer (Python + FFmpeg)
+│   └── verify_render.py              # Check an existing MP4 and optionally extract stills
 └── templates/
     ├── example_spacex_config.json    # Ready-to-run SpaceX 2026 storyboard config
     └── RemotionPromoSkeleton.tsx     # Optional 1080p Remotion (React/TS) composition skeleton
@@ -30,7 +34,7 @@ blockbuster-promo-video/
 
 ## Quick Start
 
-Run these commands from the `skills/blockbuster-promo-video/` directory. For the Density film's existing storyboard and assets, see the [project README](../../README.md).
+Run these commands from the Skill directory. For invocation from any working directory, pass the absolute paths described in the [production reference](references/production.md).
 
 ```bash
 pip install numpy pillow
@@ -44,11 +48,17 @@ python3 scripts/render_blockbuster.py \
   --config templates/example_spacex_config.json \
   --media ./media_spacex \
   --output spacex_blockbuster_60s.mp4
+
+# 3. Verify the MP4 using ffprobe from the FFmpeg distribution
+python3 scripts/verify_render.py \
+  --config templates/example_spacex_config.json \
+  --media ./media_spacex \
+  --video spacex_blockbuster_60s.mp4
 ```
 
 ## Use as an AI Agent Skill
 
-Copy this folder (or `SKILL.md` + `scripts/` + `templates/`) into your agent's skills directory (e.g., `.claude/skills/blockbuster-promo-video` or your Gemini Skills Manager), then prompt:
+Copy the complete `blockbuster-promo-video/` folder into your Agent's skills directory so the entry point can resolve its references, scripts, and templates. Then prompt:
 
 > "Use `blockbuster-promo-video` to create a 60-second 128 BPM blockbuster promo video for [your topic/brand/year]."
 
