@@ -8,6 +8,8 @@ https://github.com/user-attachments/assets/edd64154-875a-46ec-8604-bb37e52c9020
 
 <p align="center">Density Launch Film 是一款适用于 Claude Code、Cursor 和 Codex 的技能。给它 JPEG 照片、MP4 短片和 JSON 分镜，就能制作发布片、预告或年度回顾。片长和 BPM 可调，配乐可选 Original 或 Archive。</p>
 
+<p align="center">⭐ 如果你喜欢 Density Launch Film，欢迎在 GitHub 点个 Star，让更多人发现这个项目。</p>
+
 [![年度回顾演示片的五幕关键帧，依次展示字母遮罩、撞击词、遥测章节、频闪剪辑和胶囊窗](docs/demo/five-act-preview.jpg)](https://github.com/EVEDensity/Density-launch-film/releases/download/v2.1.0/2026_year_in_review_blockbuster.mp4)
 
 字母遮罩 → 撞击词 → 遥测章节 → 频闪剪辑 → 胶囊窗。[下载 2026 年度回顾演示](https://github.com/EVEDensity/Density-launch-film/releases/download/v2.1.0/2026_year_in_review_blockbuster.mp4)
