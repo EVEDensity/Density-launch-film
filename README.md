@@ -17,7 +17,7 @@
 
 ## 从 Agent 调用
 
-在当前仓库中打开 Codex 或 Claude Code，可以直接说「用 blockbuster-promo-video 按 Density 原版分镜渲染发布片」。根目录的 [AGENTS.md](AGENTS.md) 和 [CLAUDE.md](CLAUDE.md) 指向同一个 Skill。独立安装和 Claude Code 插件命令见[工具使用说明](docs/toolkit.md#installation)。
+在当前仓库中打开 Codex 或 Claude Code，可以直接说「用 blockbuster-promo-video 按 Density 原版分镜渲染发布片」。根目录的 [AGENTS.md](AGENTS.md) 和 [CLAUDE.md](CLAUDE.md) 指向同一个 Skill。有仓库读取权限的用户可从 GitHub 安装；也可以直接分发完整 Skill 文件夹。独立安装和 Claude Code 插件命令见[工具使用说明](docs/toolkit.md#installation)。
 
 ## 复现并验片
 

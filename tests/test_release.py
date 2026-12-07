@@ -1,3 +1,4 @@
+from argparse import Namespace
 import io
 import json
 from pathlib import Path
@@ -34,7 +35,8 @@ class DistributionTests(unittest.TestCase):
             shutil.copytree(SKILL, copy)
             with patch.dict("os.environ", {"DENSITY_FILM_ROOT": ""}):
                 result = run(copy / "scripts/locate_project.py", cwd=temp)
-            self.assertEqual(Path(result.stdout.strip()), copy / "runtime", result.stderr)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(Path(result.stdout.strip()).samefile(copy / "runtime"))
             for script in ("core/render/render_blockbuster.py", "tools/verify_render.py", "tools/fetch_media.py"):
                 result = run(copy / "runtime" / script, "--help", cwd=temp)
                 self.assertEqual(result.returncode, 0, result.stderr)
@@ -77,6 +79,14 @@ class PreflightTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("ridge.jpg", result.stderr)
             self.assertEqual(out.read_bytes(), b"previous export")
+
+    def test_system_fonts_cover_the_neutral_starter(self):
+        from fonts import storyboard_fonts
+        from PIL import ImageFont
+        config = ROOT / "styles/blockbuster-promo-video/templates/study.json"
+        fonts = storyboard_fonts(json.loads(config.read_text()), Namespace(font_display=None, font_mono=None, font_cjk=None))
+        for font in fonts:
+            self.assertIsNotNone(ImageFont.truetype(font, size=24).getmask("Field notes").getbbox())
 
     def test_glyph_coverage(self):
         from fonts import select_font

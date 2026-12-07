@@ -9,5 +9,8 @@
       "source": "./plugin",
       "description": "Storyboard, render and verify Density launch films."
     }
-  ]
+  ],
+  "metadata": {
+    "description": "Density film production tools and five-act photo promo skill."
+  }
 }
