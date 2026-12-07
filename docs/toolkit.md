@@ -11,6 +11,8 @@ cd Density-video
 
 用 Agent 打开仓库根目录并开始一个新会话。调用名统一为 `density-video`。项目级入口会载入仓库里的完整 Skill。
 
+首次选片时，Agent 先让你选 `1. Blockbuster` 或 `2. Bauhaus 3D Reel`。选定后，才会列出该风格的案例和配乐。看完本地预览并确认后，再渲染完整影片。已经知道案例名称时，可直接指定它。
+
 | 客户端 | 仓库内入口 | 调用方式 |
 | --- | --- | --- |
 | Codex | [.agents/skills/](../.agents/skills/density-video/SKILL.md) | 在对话中输入 `$density-video` |
@@ -27,7 +29,7 @@ cd Density-video
 uv run --no-project --python 3.12 python tools/package_skill.py --archive
 ```
 
-解压 `density-video-v<版本>.zip` 后得到 `density-video/`，其中有 `SKILL.md`、`runtime/` 和客户端元数据。使用正式版时，请在 Releases 中选择 v3.0.0 或更新版本的同名 ZIP。表中的 `~` 指当前系统用户的主目录。 [Releases](https://github.com/EVEDensity/Density-video/releases) · [首次运行](../DIRECTOR.md#first-run)
+解压 `density-video-v<版本>.zip` 后得到 `density-video/`，其中有 `SKILL.md`、`runtime/` 和客户端元数据。使用正式版时，请在 Releases 中选择 v3.0.1 或更新版本的同名 ZIP。表中的 `~` 指当前系统用户的主目录。 [Releases](https://github.com/EVEDensity/Density-video/releases) · [首次运行](../DIRECTOR.md#first-run)
 
 | 客户端 | 独立安装 |
 | --- | --- |
@@ -48,7 +50,7 @@ npx -y skills add https://github.com/EVEDensity/Density-video/releases/latest/do
 
 从源码运行 `uv run --no-project --python 3.12 python tools/package_skill.py --plugin-archive`，解压插件 ZIP，再用 `claude --plugin-dir` 加载包含 `.claude-plugin/plugin.json` 的目录。会话内可用 `/density-video:density-video` 调用。 [Claude Code 插件文档](https://code.claude.com/docs/en/plugins/overview)
 
-发布 v3.0.0 的插件 ZIP 后，Claude Code 2.1.224 或更新版本也可通过 marketplace 安装。
+Claude Code 2.1.224 或更新版本也可通过 marketplace 安装。
 
 ```sh
 claude plugin marketplace add EVEDensity/Density-video

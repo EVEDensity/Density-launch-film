@@ -25,26 +25,6 @@ Geometry · logo reveal · `brand-reveal`
 uv run --no-project --python 3.12 --with-requirements requirements-bauhaus.txt python tools/preview_case.py --case brand-reveal --out films/brand-reveal/renders/preview
 ```
 
-## 档案发布片 · 胶囊缓推
-
-Archive launch · single-image finale · `density-launch`
-
-![档案源图 · 磁带架](../films/density-launch/media/cassette-rack.jpg)
-
-磁带架与泳池组成档案章节，最后一张画面在胶囊中缓慢推进。
-
-适用素材：照片或视频，以及品牌名和标题。
-
-可选配乐：Original · 原配乐 (`original`) / Archive · 磁带声与四音主题 (`archive`)。
-
-> 按 Density 发布片做，保留档案章节和单图缓推的片尾。
-
-[分镜](../films/density-launch/launch-film.json) · [风格说明](../styles/blockbuster-promo-video/STYLE.md)
-
-```sh
-uv run --no-project --python 3.12 --with-requirements requirements.txt python tools/preview_case.py --case density-launch --out films/density-launch/renders/preview
-```
-
 ## 立体网格 · 数据回顾
 
 Data grid · project recap · `project-recap`
@@ -86,4 +66,4 @@ uv run --no-project --python 3.12 --with-requirements requirements.txt python to
 Bauhaus 首次导出前，按[浏览器安装步骤](../styles/bauhaus-3d-reel/STYLE.md)安装 Chromium。本地预览可以用 `--score groove` 单听 C，或用 `--compare` 对比同画面的两个配乐。
 选定后运行 `tools/make_film.py --case <ID> --score <配乐> --output <工作区>/renders/film.mp4`。
 
-Density 发布片与 Reel 01 的素材来自 Density | AI魔法师，档案网站的 3D 建模由 Hi3D 制作。转载时保留署名并在发布平台 @ 作者。[素材授权](../LICENSES/media.md) · [Reel 01 素材映射](../films/reel-01/SOURCES.md)
+Reel 01 的素材来自 Density | AI魔法师，档案网站的 3D 建模由 Hi3D 制作。转载时保留署名并在发布平台 @ 作者。[素材授权](../LICENSES/media.md) · [Reel 01 素材映射](../films/reel-01/SOURCES.md)

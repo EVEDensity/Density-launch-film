@@ -8,9 +8,20 @@ metadata:
 
 # Density-video
 
-Start with the [case gallery](../../../styleboard/README.md) or its [machine-readable index](../../../styleboard/catalog.json). For a new brief, search with `python tools/case_catalog.py --query "<brief>"`. Offer the closest examples with their visual differences and input needs. For an ambiguous recap, show both the photo montage and the data grid. Let the user choose, or pick on their behalf if they ask you to. An explicit case and score are already a selection.
+## Choose a style first
 
-To audition a case before rendering, run `python tools/preview_case.py --case <id> --out <workspace>/renders/preview`. Use its style's requirements and Chromium for Bauhaus. Add `--compare` for matching excerpts at the same target loudness. For a brand reveal with C's rhythm, use case `brand-reveal` and score `groove`. Show the local preview if requested. Once selected, pass the same IDs to `python tools/make_film.py --case <id> --score <score> --output <workspace>/renders/film.mp4`. For a personalized edit, copy the indexed storyboard and its referenced inputs to the film workspace before editing, then use `--config` with the chosen score. Keep the original score when the user selects only a case.
+For a first-use walkthrough or a new film without a selected style or case, present exactly these two numbered options. Use `python tools/case_catalog.py --styles` to show the installed style menu.
+
+1. **Blockbuster** (`blockbuster-promo-video`) — five-act editing from photos and video clips.
+2. **Bauhaus 3D Reel** (`bauhaus-3d-reel`) — procedural motion graphics with geometry, logo particles and data grids.
+
+Ask for 1 or 2 and wait. Keep case names, soundtrack variants and ending options for the chosen branch. A brief like “annual recap” can inform a style recommendation while the menu still has two options. If the user already names a style or case, start at that branch. Choose on their behalf only when asked. Requests to verify an existing film, render the bundled smoke sample or render an explicit storyboard go straight to that task.
+
+## Choose a case within the selected style
+
+Run `python tools/case_catalog.py --style <style-id> --query "<brief>"` to find cases inside the chosen branch. Omit `--query` to list that branch. Use the [case gallery](../../../styleboard/README.md) or [catalog](../../../styleboard/catalog.json) for input requirements and compatible scores. Keep the chosen style when adjusting the case, ending or score unless the user asks to switch styles.
+
+To audition the chosen case, run `python tools/preview_case.py --case <id> --out <workspace>/renders/preview`. Use its style's requirements and Chromium for Bauhaus. Add `--compare` for matching excerpts at the same target loudness. For a brand reveal with C's rhythm, use case `brand-reveal` and score `groove`. In a guided selection, show the local preview and wait for the user's go-ahead before rendering the full film. An explicit request to render a specific case can proceed directly when it does not include a preview or approval step. Use the same case and score with `python tools/make_film.py --case <id> --score <score> --output <workspace>/renders/film.mp4`. Use the original score by default. For a personalized edit, copy the indexed storyboard and its referenced inputs to the film workspace before editing, then use `--config` with the chosen score.
 
 [Apache 2.0 license](../../../LICENSE) · [Copyright and scope](../../../NOTICE)
 

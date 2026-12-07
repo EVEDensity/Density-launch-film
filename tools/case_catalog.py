@@ -11,6 +11,7 @@ from storyboard import load_config, media_entries
 
 INDEX = "styleboard/catalog.json"
 LEGACY_STYLE = "blockbuster-promo-video"
+STYLE_MENU = (LEGACY_STYLE, "bauhaus-3d-reel")
 
 
 def checked_file(root, name):
@@ -85,7 +86,7 @@ def gallery(catalog):
     lines.extend(["Bauhaus 首次导出前，按[浏览器安装步骤](../styles/bauhaus-3d-reel/STYLE.md)安装 Chromium。"
                   "本地预览可以用 `--score groove` 单听 C，或用 `--compare` 对比同画面的两个配乐。",
                   "选定后运行 `tools/make_film.py --case <ID> --score <配乐> --output <工作区>/renders/film.mp4`。", "",
-                  "Density 发布片与 Reel 01 的素材来自 Density | AI魔法师，档案网站的 3D 建模由 Hi3D 制作。"
+                  "Reel 01 的素材来自 Density | AI魔法师，档案网站的 3D 建模由 Hi3D 制作。"
                   "转载时保留署名并在发布平台 @ 作者。[素材授权](../LICENSES/media.md) · "
                   "[Reel 01 素材映射](../films/reel-01/SOURCES.md)", ""])
     return "\n".join(lines)
@@ -105,10 +106,12 @@ def select_case(catalog, key, score=None):
     return case, style
 
 
-def search(catalog, brief):
+def search(catalog, brief, *, style_id=None):
     query = brief.casefold().strip()
     ranked = []
     for case in catalog["cases"].values():
+        if style_id is not None and case["style"] != style_id:
+            continue
         style = catalog["styles"][case["style"]]
         def matches(words):
             return sum(word.casefold() in query for word in words)
@@ -121,12 +124,20 @@ def search(catalog, brief):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    catalog = read_catalog()
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--styles", action="store_true", help="List the two first-use style choices")
+    mode.add_argument("--style", choices=catalog["styles"], help="List cases in one style")
     parser.add_argument("--query", default="", help="Brief in Chinese or English")
     args = parser.parse_args()
-    catalog = read_catalog()
-    results = search(catalog, args.query)
+    if args.styles:
+        for number, key in enumerate(STYLE_MENU, start=1):
+            style = catalog["styles"][key]
+            print(f"{number}. {style['name']} ({key}) | {style['look']}")
+        sys.exit(0)
+    results = search(catalog, args.query, style_id=args.style)
     if not results:
         print("没有直接匹配的案例。可从以下案例中自行选择：")
-        results = list(catalog["cases"].values())
+        results = search(catalog, "", style_id=args.style)
     for item in results:
         print(f"{item['id']}  {item['title']}  |  {item['inputs']}  |  {item['look']}")

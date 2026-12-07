@@ -1,4 +1,4 @@
 interface:
   display_name: "Density-video"
-  short_description: "Create five-act films from photos and clips"
-  default_prompt: "Use $density-video to render and verify a sample with the bundled images."
+  short_description: "Create Blockbuster films and Bauhaus 3D reels"
+  default_prompt: "Use $density-video to help me choose a film style and preview a case."

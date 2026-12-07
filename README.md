@@ -20,7 +20,7 @@ Pick a capsule finale, a logo reveal or a data recap. Give the case ID to your a
 
 <h2 align="center" id="install">Install</h2>
 
-[Download the v3.0.0 standalone skill](https://github.com/EVEDensity/Density-video/releases/download/v3.0.0/density-video-v3.0.0.zip) · [Client setup and runtime requirements](docs/toolkit.md)
+[Download the v3.0.1 standalone skill](https://github.com/EVEDensity/Density-video/releases/download/v3.0.1/density-video-v3.0.1.zip) · [Client setup and runtime requirements](docs/toolkit.md)
 
 After installation, try “Show me the two brand-reveal scores over the same picture. Wait for my choice before rendering the film.”
 
