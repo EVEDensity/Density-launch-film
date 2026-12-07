@@ -4,17 +4,17 @@
 
 ### 一条命令安装
 
-在目标项目目录运行 [README 的安装命令](../README.md#安装-skill)。命令使用 Node.js 自带的 `npx` 下载最新正式版的 Release ZIP 并复制完整运行时。Codex 使用默认示例中的 `--agent codex`。其他客户端用下表里的参数。
+在目标项目目录运行 [README 的安装命令](../README.md#安装-skill)。命令使用 `npx` 下载最新正式版 ZIP 并复制完整运行时。按客户端选择 `-a` 参数。
 
 | 客户端 | 参数 |
 | --- | --- |
-| Codex | `--agent codex` |
-| Google Antigravity | `--agent antigravity` |
-| Claude Code | `--agent claude-code` |
-| Cursor | `--agent cursor` |
-| WorkBuddy Code CLI · WorkBuddy 项目开发模式 | `--agent codebuddy` |
+| Codex | `-a codex` |
+| Google Antigravity | `-a antigravity` |
+| Claude Code | `-a claude-code` |
+| Cursor | `-a cursor` |
+| WorkBuddy Code CLI · WorkBuddy 项目开发模式 | `-a codebuddy` |
 
-可以一次指定多个客户端，例如 `--agent codex antigravity codebuddy`。WorkBuddy 桌面版的普通任务使用下方的 ZIP 导入方式。安装命令完成 Skill 文件的复制，首次渲染所需的 Python 和 FFmpeg 环境见[首次运行](../DIRECTOR.md#first-run)。
+可以一次指定多个客户端，例如 `-a codex antigravity codebuddy`。WorkBuddy 桌面版的普通任务使用下方的 ZIP 导入方式。首次渲染所需的 Python 和 FFmpeg 环境见[首次运行](../DIRECTOR.md#first-run)。
 
 ### 在源码仓库使用
 
