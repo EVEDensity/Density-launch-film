@@ -1,14 +1,12 @@
-<div align="center">
-
 https://github.com/user-attachments/assets/edd64154-875a-46ec-8604-bb37e52c9020
 
-</div>
+<h1 align="center">Density Launch Film</h1>
 
-[English](README.md)
+<p align="center"><a href="README.md">English</a></p>
 
-# Density Launch Film
+<p align="center"><strong>把照片和短片剪成一支跟着节拍走的五幕影片。</strong></p>
 
-用 JPEG 照片、MP4 短片段和 JSON 分镜制作五幕产品发布片、照片预告或年度回顾。可调整片长和 BPM，并用 Original 或 Archive 配乐导出双声道 MP4。
+<p align="center">Density Launch Film 是一款适用于 Claude Code、Cursor 和 Codex 的技能。给它 JPEG 照片、MP4 短片和 JSON 分镜，就能制作发布片、预告或年度回顾。片长和 BPM 可调，配乐可选 Original 或 Archive。</p>
 
 [![年度回顾演示片的五幕关键帧，依次展示字母遮罩、撞击词、遥测章节、频闪剪辑和胶囊窗](docs/demo/five-act-preview.jpg)](https://github.com/EVEDensity/Density-launch-film/releases/download/v2.1.0/2026_year_in_review_blockbuster.mp4)
 

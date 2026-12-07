@@ -1,14 +1,12 @@
-<div align="center">
-
 https://github.com/user-attachments/assets/edd64154-875a-46ec-8604-bb37e52c9020
 
-</div>
+<h1 align="center">Density Launch Film</h1>
 
-[简体中文](README.zh-CN.md)
+<p align="center"><a href="README.zh-CN.md">简体中文</a></p>
 
-# Density Launch Film
+<p align="center"><strong>Turn photos and short clips into a five-act film cut to the beat.</strong></p>
 
-Turn JPEG photos and short MP4 clips into a five-act launch film, teaser, or year-in-review reel. Set the runtime and BPM in a JSON storyboard, then render a stereo MP4 with the Original or Archive score.
+<p align="center">Density Launch Film is an agent skill for Claude Code, Cursor, and Codex. Give it JPEGs, short MP4s, and a JSON storyboard to render a launch film, teaser, or year-in-review reel. Set the duration and BPM, then choose the Original or Archive score.</p>
 
 [![Five frames from the 2026 demo, showing the letter mask, title impact, telemetry chapter, strobe montage, and capsule finale](docs/demo/five-act-preview.jpg)](https://github.com/EVEDensity/Density-launch-film/releases/download/v2.1.0/2026_year_in_review_blockbuster.mp4)
 
