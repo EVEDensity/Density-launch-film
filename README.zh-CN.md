@@ -20,7 +20,7 @@
 
 <h2 align="center" id="安装-skill">安装 Skill</h2>
 
-[下载 v3.0.1 独立 Skill](https://github.com/EVEDensity/Density-video/releases/download/v3.0.1/density-video-v3.0.1.zip) · [各客户端安装位置与运行依赖](docs/toolkit.md#安装-skill)
+[下载 v3.0.2 独立 Skill](https://github.com/EVEDensity/Density-video/releases/download/v3.0.2/density-video-v3.0.2.zip) · [各客户端安装位置与运行依赖](docs/toolkit.md#安装-skill)
 
 安装后可以说：「用 Density-video 给我看品牌揭晓案例的 A/C 预览，等我选好再出片。」
 
