@@ -2,6 +2,7 @@ from argparse import Namespace
 import io
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -16,7 +17,7 @@ SKILL = ROOT / "plugin/skills/density-launch-film"
 STARTER = ROOT / "styles/blockbuster-promo-video/templates"
 sys.path.insert(0, str(ROOT / "tools"))
 import fetch_media
-from storyboard import Timeline, load_config, media_keys, validate_storyboard
+from storyboard import Timeline, load_config, media_entries, validate_storyboard
 
 
 def run(*args, cwd=None):
@@ -28,9 +29,18 @@ class DistributionTests(unittest.TestCase):
         result = run(ROOT / "tools/package_skill.py", "--check")
         self.assertEqual(result.returncode, 0, result.stderr)
         market = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text())["plugins"][0]
-        self.assertEqual((ROOT / market["source"] / "skills" / market["name"]).resolve(), SKILL)
-        manifest = json.loads((ROOT / market["source"] / ".claude-plugin/plugin.json").read_text())
+        manifest = json.loads((ROOT / "plugin/.claude-plugin/plugin.json").read_text())
+        version = manifest["version"]
         self.assertEqual(manifest["name"], SKILL.name)
+        self.assertEqual(market["name"], SKILL.name)
+        self.assertEqual(market["source"], {
+            "source": "archive",
+            "url": f"{manifest['repository']}/releases/download/v{version}/{SKILL.name}-plugin-v{version}.zip",
+        })
+        with patch.dict("os.environ", {"DENSITY_FILM_ROOT": ""}):
+            result = run(SKILL / "scripts/locate_project.py")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(Path(result.stdout.strip()).samefile(ROOT))
 
     def test_installed_skill_runs_without_a_checkout(self):
         with tempfile.TemporaryDirectory(prefix="density skill ") as temp:
@@ -42,10 +52,14 @@ class DistributionTests(unittest.TestCase):
                 members = archive.namelist()
                 self.assertEqual({member.split("/")[0] for member in members}, {SKILL.name})
                 for relative in ("SKILL.md", "runtime/NOTICE", "runtime/LICENSE", "runtime/DIRECTOR.md",
+                                 "runtime/core/render/clips.py",
                                  "runtime/tools/make_film.py",
                                  "runtime/styles/blockbuster-promo-video/templates/storyboard.schema.json"):
                     self.assertIn(f"{SKILL.name}/{relative}", members)
                 self.assertFalse(any("films" in member.split("/") or member.endswith(".mp4") for member in members))
+                runtime_script = archive.read(f"{SKILL.name}/runtime/core/render/clips.py")
+                self.assertEqual(runtime_script, (ROOT / "core/render/clips.py").read_bytes().replace(b"\r\n", b"\n"))
+                self.assertIn(b"](runtime/DIRECTOR.md)", archive.read(f"{SKILL.name}/SKILL.md"))
                 archive.extractall(temp)
             installed = Path(temp) / SKILL.name
             with patch.dict("os.environ", {"DENSITY_FILM_ROOT": ""}):
@@ -58,6 +72,19 @@ class DistributionTests(unittest.TestCase):
                 result = run(installed / "runtime" / script, "--help", cwd=temp)
                 self.assertEqual(result.returncode, 0, result.stderr)
 
+    def test_claude_plugin_distributes_the_same_skill(self):
+        with tempfile.TemporaryDirectory() as temp:
+            skill = run(ROOT / "tools/package_skill.py", "--archive", temp)
+            plugin = run(ROOT / "tools/package_skill.py", "--plugin-archive", temp)
+            self.assertEqual(skill.returncode, 0, skill.stderr)
+            self.assertEqual(plugin.returncode, 0, plugin.stderr)
+            with ZipFile(skill.stdout.strip()) as skill_zip, ZipFile(plugin.stdout.strip()) as plugin_zip:
+                manifest = json.loads(plugin_zip.read(f"{SKILL.name}/.claude-plugin/plugin.json"))
+                self.assertEqual(manifest["name"], SKILL.name)
+                self.assertEqual(len(plugin_zip.namelist()), len(skill_zip.namelist()) + 1)
+                for member in skill_zip.namelist():
+                    self.assertEqual(skill_zip.read(member), plugin_zip.read(f"{SKILL.name}/skills/{member}"))
+
     def test_styleboard_image_links_decode(self):
         import re
         board = ROOT / "styleboard/README.md"
@@ -67,11 +94,15 @@ class DistributionTests(unittest.TestCase):
 
     def test_shipped_images_decode(self):
         for config in [*ROOT.glob("films/*/launch-film.json"), *ROOT.glob("styles/*/templates/study.json")]:
-            _, keys = validate_storyboard(load_config(config))
-            for key in keys:
-                with Image.open(config.parent / "media" / (key + ".jpg")) as im:
-                    self.assertEqual(im.format, "JPEG")
-                    im.load()
+            _, entries = validate_storyboard(load_config(config))
+            for entry in entries:
+                path = config.parent / "media" / entry.filename
+                if entry.format == "jpg":
+                    with Image.open(path) as im:
+                        self.assertEqual(im.format, "JPEG")
+                        im.load()
+                else:
+                    self.assertTrue(path.is_file(), path)
 
 
 class PreflightTests(unittest.TestCase):
@@ -150,6 +181,17 @@ class PreflightTests(unittest.TestCase):
             self.assertIn("Invalid storyboard JPEG", result.stderr)
             self.assertIn("ridge.jpg", result.stderr)
 
+    def test_invalid_clip_fields_fail_before_media_lookup(self):
+        for fields, error in (
+            ({"format": "mov"}, "format"),
+            ({"start_sec": 0.5}, "require MP4"),
+            ({"format": "mp4", "start_sec": True}, "start_sec"),
+            ({"format": "mp4", "start_sec": 1, "end_sec": 0.9}, "end_sec"),
+            ({"format": "mp4", "source_second": 0}, "source_second"),
+        ):
+            with self.subTest(fields=fields), self.assertRaisesRegex(ValueError, error):
+                media_entries([{"key": "motion", **fields}])
+
     def test_system_fonts_cover_the_neutral_starter(self):
         from fonts import storyboard_fonts
         from PIL import ImageFont
@@ -198,6 +240,73 @@ class TimelineTests(unittest.TestCase):
                 self.assertTrue(pcm[-rate:-rate // 2].any())
 
 
+@unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "Requires FFmpeg and ffprobe")
+class MixedMediaTests(unittest.TestCase):
+    def test_mp4_trim_playback_hold_and_reuse_in_capsule(self):
+        with tempfile.TemporaryDirectory(prefix="density mixed ") as temp:
+            workspace = Path(temp)
+            clip = workspace / "portrait source.MP4"
+            colors = (
+                "color=red:s=96x160:r=24:d=1.75,"
+                "drawbox=color=lime:t=fill:enable='gte(t,0.5)',"
+                "drawbox=color=blue:t=fill:enable='gte(t,1)',"
+                "drawbox=color=yellow:t=fill:enable='gte(t,1.25)'"
+            )
+            subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i", colors,
+                            "-f", "lavfi", "-i", "sine=frequency=1600:duration=1.75",
+                            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(clip)], check=True)
+
+            storyboard = load_config(STARTER / "study.json")
+            storyboard.update(duration_sec=9, bpm=120, media=[
+                {"key": "ridge", "local_file": str(STARTER / "media/ridge.jpg")},
+                {"key": "motion", "local_file": clip.name, "start_sec": 0.5, "end_sec": 1.25},
+            ])
+            storyboard["chapters"][0]["media_index"] = 1
+            storyboard["chapters"][1]["media_index"] = 0
+            storyboard["outro"]["media_index"] = 1
+            config = workspace / "launch-film.json"
+            config.write_text(json.dumps(storyboard), encoding="utf-8")
+            media = workspace / "media"
+            prepare = run(ROOT / "tools/fetch_media.py", "--config", config, "--out", media, cwd=workspace)
+            self.assertEqual(prepare.returncode, 0, prepare.stderr)
+            self.assertEqual((media / "motion.mp4").read_bytes(), clip.read_bytes())
+            credits = json.loads((media / "credits.json").read_text(encoding="utf-8"))
+            self.assertEqual([entry["file"] for entry in credits], ["ridge.jpg", "motion.mp4"])
+
+            result = run(ROOT / "tools/make_film.py", "--config", config, cwd=workspace)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('"ok": true', result.stdout)
+            self.assertEqual(len(list((workspace / "renders/review").glob("*.jpg"))), 5)
+
+            video = workspace / "renders/launch-film.mp4"
+            chapter_start = Timeline(9, 120).frame_edges[2] / 30
+            capsule_start = Timeline(9, 120).frame_edges[4] / 30
+            for seconds, channel in ((chapter_start + 0.25, 1), (chapter_start + 0.65, 2),
+                                     (chapter_start + 1.25, 2), (capsule_start + 0.25, 1)):
+                with self.subTest(seconds=seconds):
+                    rgb = subprocess.check_output([
+                        "ffmpeg", "-nostdin", "-v", "error", "-ss", str(seconds), "-i", str(video),
+                        "-vf", "crop=2:2:640:360", "-frames:v", "1", "-pix_fmt", "rgb24", "-f", "rawvideo", "-",
+                    ])[:3]
+                    self.assertEqual(len(rgb), 3)
+                    self.assertGreater(rgb[channel], max(value for i, value in enumerate(rgb) if i != channel) + 80)
+
+            exported = video.read_bytes()
+            prepared_clip = media / "motion.mp4"
+            collision = run(ROOT / "core/render/render_blockbuster.py", "--config", config,
+                            "--media", media, "--output", prepared_clip, cwd=workspace)
+            self.assertNotEqual(collision.returncode, 0)
+            self.assertIn("cannot overwrite a storyboard media input", collision.stderr)
+            self.assertEqual(prepared_clip.read_bytes(), clip.read_bytes())
+
+            prepared_clip.write_bytes(b"damaged clip")
+            failed = run(ROOT / "tools/make_film.py", "--config", config, cwd=workspace)
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertIn("Invalid storyboard MP4", failed.stderr)
+            self.assertIn("motion.mp4", failed.stderr)
+            self.assertEqual(video.read_bytes(), exported)
+
+
 class FetchTests(unittest.TestCase):
     def test_search_skips_unlicensed_and_records_attribution(self):
         info = {"width": 1200, "height": 800, "mime": "image/jpeg", "url": "https://example.org/image",
@@ -240,4 +349,4 @@ class FetchTests(unittest.TestCase):
             fetch_media.asset_record({"key": "a", "source_url": "https://example.org/image.jpg"}, {})
         for keys in (["../other"], ["a", "A"], ["CON"]):
             with self.assertRaises(ValueError):
-                media_keys([{"key": key} for key in keys])
+                media_entries([{"key": key} for key in keys])

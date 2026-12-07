@@ -23,7 +23,7 @@ def media_tools(verify=True):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, help="Validate this storyboard and its fonts")
-    parser.add_argument("--media", type=Path, help="Also decode the storyboard JPEGs in this directory")
+    parser.add_argument("--media", type=Path, help="Also check the storyboard JPEGs and MP4s in this directory")
     for role in ("display", "mono", "cjk"):
         parser.add_argument("--font-" + role)
     args = parser.parse_args()
@@ -37,18 +37,23 @@ def main():
     try:
         if args.config:
             sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core/render"))
+            from clips import check_clip
             from fonts import storyboard_fonts
             from photos import read_photo
             from storyboard import load_config, validate_storyboard
 
             cfg = load_config(args.config)
-            timeline, keys = validate_storyboard(cfg)
+            timeline, entries = validate_storyboard(cfg)
             print("Fonts:", *storyboard_fonts(cfg, args), sep="\n")
             print("Act start frames:", *timeline.frame_edges[:-1])
             if args.media is not None:
-                for key in keys:
-                    read_photo(args.media / f"{key}.jpg")
-                print(f"Decoded {len(keys)} storyboard JPEGs.")
+                for entry in entries:
+                    path = args.media / entry.filename
+                    if entry.format == "mp4":
+                        check_clip(path, entry)
+                    else:
+                        read_photo(path)
+                print(f"Checked {len(entries)} storyboard assets.")
         media_tools()
     except (OSError, ValueError, OverflowError, subprocess.CalledProcessError) as exc:
         parser.exit(1, f"Environment check failed: {exc}\n")

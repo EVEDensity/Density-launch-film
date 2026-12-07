@@ -21,8 +21,10 @@ venv/
 Thumbs.db
 Desktop.ini
 
-# Unselected images, renders and built skill archives
+# Unselected media, renders and release build outputs
 /films/*/candidate-media/
 /films/*/renders/
+/plugin/skills/density-launch-film/runtime/
+/docs/demo/*.mp4
 /dist/
 /.local/

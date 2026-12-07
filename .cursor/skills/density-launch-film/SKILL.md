@@ -1,6 +1,6 @@
 ---
 name: density-launch-film
-description: Create, retime or verify five-act launch films and cinematic photo teasers from JPEGs and a JSON storyboard. Supports product launches and year-in-review reels, adjustable duration and BPM, and two stereo scores. 用 JPEG 照片和 JSON 分镜制作、调整或验收发布片、照片预告与年度回顾。
+description: Create, retime or verify five-act launch films from JPEGs, short MP4 clips and a JSON storyboard. Supports product launches, teasers and year-in-review reels, adjustable duration and BPM, and two stereo scores. 用 JPEG 照片、MP4 短片和 JSON 分镜制作、调整或验收发布片、预告与年度回顾。
 license: Apache-2.0
 compatibility: Requires a shell with Python 3.10+ or uv, FFmpeg with libx264 and AAC, ffprobe, and fonts covering the storyboard text. First-time dependency installation and online media lookup require network access. Local rendering works offline after setup.
 ---

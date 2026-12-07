@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare storyboard JPEGs and their credits in a fresh directory."""
+"""Prepare storyboard JPEGs, MP4s and their credits in a fresh directory."""
 
 import argparse
 from html import unescape
@@ -17,7 +17,9 @@ from urllib.request import Request, urlopen
 from PIL import Image, ImageOps
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core/render"))
-from storyboard import load_config, media_keys
+from clips import check_clip
+from photos import read_photo
+from storyboard import load_config, media_entries
 
 
 UA = "DensityLaunchFilm/1.1 (https://github.com/EVEDensity/Density-launch-film; https://github.com/EVEDensity)"
@@ -80,7 +82,7 @@ def download_url(url):
 
 
 def prepare(cfg, out, config_dir=None):
-    media_keys(cfg.get("media"))
+    entries = media_entries(cfg.get("media"))
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
         raise ValueError(f"Use a new or empty output directory: {out}")
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -88,18 +90,19 @@ def prepare(cfg, out, config_dir=None):
         staging = Path(temp) / "media"
         staging.mkdir()
         cache, records = {}, []
-        for item in cfg["media"]:
-            key = item["key"]
-            destination = staging / f"{key}.jpg"
+        for item, entry in zip(cfg["media"], entries):
+            destination = staging / entry.filename
             if "local_file" in item:
                 source = (Path(config_dir or ".") / item["local_file"]).resolve()
-                with Image.open(source) as image:
-                    if image.format != "JPEG":
-                        raise ValueError(f"{key}: local_file must be a JPEG: {source}")
-                    image.load()
+                if entry.format == "mp4":
+                    check_clip(source, entry)
+                else:
+                    read_photo(source)
                 shutil.copyfile(source, destination)
                 records.append({**item.get("credit", {}), "file": destination.name, "local_file": item["local_file"]})
                 continue
+            if entry.format == "mp4" and "source_url" not in item:
+                raise ValueError(f"{entry.key}: supply a local_file or credited source_url for the MP4.")
             record = asset_record(item, cfg.get("source_credit", {}))
             url = download_url(record["source_url"])
             if url not in cache:
@@ -108,10 +111,13 @@ def prepare(cfg, out, config_dir=None):
                     shutil.copyfileobj(response, f)
                 cache[url] = source
             source = cache[url]
-            if "source_second" in item:
+            if entry.format == "mp4":
+                check_clip(source, entry)
+                shutil.copyfile(source, destination)
+            elif "source_second" in item:
                 second = float(item["source_second"])
                 if not math.isfinite(second) or second < 0:
-                    raise ValueError(f"{key}: invalid source_second")
+                    raise ValueError(f"{entry.key}: invalid source_second")
                 subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", str(second), "-f", "mov",
                                 "-protocol_whitelist", "file", "-i", str(source), "-frames:v", "1",
                                 "-q:v", "2", "-update", "1", str(destination)], check=True)
@@ -119,9 +125,10 @@ def prepare(cfg, out, config_dir=None):
             else:
                 with Image.open(source) as im:
                     ImageOps.exif_transpose(im).convert("RGB").save(destination, quality=94)
-            with Image.open(destination) as image:
-                image.verify()
-            records.append({"file": destination.name, **record})
+            if entry.format == "jpg":
+                with Image.open(destination) as image:
+                    image.verify()
+            records.append({**record, "file": destination.name})
         (staging / "credits.json").write_text(json.dumps(records, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         if out.exists():
             out.rmdir()  # Only an empty destination can be replaced.
@@ -135,9 +142,9 @@ def main():
     args = parser.parse_args()
     try:
         prepare(load_config(args.config), args.out, args.config.resolve().parent)
-    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+    except (OSError, ValueError, OverflowError, subprocess.CalledProcessError) as exc:
         parser.exit(1, f"Media preparation failed: {exc}\n")
-    print(f"Prepared JPEGs and credits.json in {args.out}")
+    print(f"Prepared media and credits.json in {args.out}")
 
 
 if __name__ == "__main__":

@@ -11,7 +11,7 @@ import tempfile
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core/render"))
-from storyboard import FORMAT, check_format, load_config, media_keys
+from storyboard import FORMAT, load_config, validate_storyboard
 
 
 WIDTH, HEIGHT, FPS = FORMAT["width"], FORMAT["height"], FORMAT["fps"]
@@ -26,13 +26,6 @@ def run_media_tool(*command: str) -> str:
         detail = exc.stderr.strip() or f"exit code {exc.returncode}"
         raise ValueError(f"{command[0]} failed: {detail}") from exc
     return result.stdout
-
-
-def read_storyboard(config: Path):
-    data = load_config(config)
-    timeline = check_format(data)
-    keys = media_keys(data.get("media"))
-    return timeline, [f"{key}.jpg" for key in keys]
 
 
 def export_frames(video: Path, stream_index: int, boundaries, directory: Path) -> list[dict]:
@@ -60,15 +53,15 @@ def export_frames(video: Path, stream_index: int, boundaries, directory: Path) -
 
 
 def verify(config: Path, media: Path, video: Path, frames_dir: Path | None, report: dict) -> None:
-    timeline, filenames = read_storyboard(config)
+    timeline, entries = validate_storyboard(load_config(config))
     expected_duration = timeline.frames / FPS
     report["act_start_sec"] = [frame / FPS for frame in timeline.frame_edges[:-1]]
     errors = report["errors"]
     report["expected"] = {"width": WIDTH, "height": HEIGHT, "fps": FPS, "duration_sec": expected_duration}
-    for filename in dict.fromkeys(filenames):
-        image = media / filename
-        if not image.is_file() or image.stat().st_size == 0:
-            errors.append(f"Missing or empty storyboard asset: {image}")
+    for entry in entries:
+        asset = media / entry.filename
+        if not asset.is_file() or asset.stat().st_size == 0:
+            errors.append(f"Missing or empty storyboard asset: {asset}")
 
     if not video.is_file():
         raise ValueError(f"Video file does not exist: {video}")
@@ -115,7 +108,7 @@ def verify(config: Path, media: Path, video: Path, frames_dir: Path | None, repo
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", required=True, type=Path, help="Storyboard JSON")
-    parser.add_argument("--media", required=True, type=Path, help="Directory containing the storyboard JPEGs")
+    parser.add_argument("--media", required=True, type=Path, help="Directory containing the storyboard JPEGs and MP4s")
     parser.add_argument("--video", required=True, type=Path, help="Existing rendered MP4")
     parser.add_argument("--frames-dir", type=Path, help="Optional directory for one JPEG per act present")
     args = parser.parse_args()

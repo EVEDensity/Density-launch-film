@@ -15,12 +15,21 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: python tools/package_skill.py --archive
+      - name: Check release inputs and build both packages
+        run: |
+          tracked="$(git ls-files -- plugin/skills/density-launch-film/runtime 'docs/demo/*.mp4')"
+          if [ -n "$tracked" ]; then
+            printf 'Move generated runtime files and demo videos out of Git:\n%s\n' "$tracked" >&2
+            exit 1
+          fi
+          python tools/package_skill.py --check
+          python tools/package_skill.py --archive
+          python tools/package_skill.py --plugin-archive
       - uses: actions/upload-artifact@v7
         id: upload
         with:
-          path: dist/density-launch-film-v*.zip
-          archive: false
+          name: density-release
+          path: dist/density-launch-film-*.zip
           if-no-files-found: error
 
   verify:
@@ -47,7 +56,6 @@ jobs:
         with:
           artifact-ids: ${{ needs.package.outputs.artifact-id }}
           path: ${{ runner.temp }}/density-release
-          skip-decompress: true
 
       - name: Install Linux media tools and fonts
         if: runner.os == 'Linux'
@@ -69,7 +77,7 @@ jobs:
         shell: pwsh
         run: |
           $release = Join-Path $env:RUNNER_TEMP 'density-release'
-          $archive = @(Get-ChildItem -LiteralPath $release -File -Filter '*.zip')
+          $archive = @(Get-ChildItem -LiteralPath $release -File -Filter 'density-launch-film-v*.zip')
           if ($archive.Count -ne 1) { throw 'Expected a single Density Launch Film ZIP' }
           $destination = Join-Path $env:RUNNER_TEMP 'installed density skill'
           python -m zipfile -e $archive[0].FullName $destination
@@ -97,18 +105,18 @@ jobs:
         with:
           artifact-ids: ${{ needs.package.outputs.artifact-id }}
           path: ${{ runner.temp }}/density-release
-          skip-decompress: true
-      - name: Publish the verified Skill ZIP
+      - name: Publish the verified Skill and Claude Code plugin ZIPs
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
           archive="$RUNNER_TEMP/density-release/density-launch-film-${GITHUB_REF_NAME}.zip"
-          if [ ! -f "$archive" ]; then
+          plugin_archive="$RUNNER_TEMP/density-release/density-launch-film-plugin-${GITHUB_REF_NAME}.zip"
+          if [ ! -f "$archive" ] || [ ! -f "$plugin_archive" ]; then
             echo 'The tag must match the version in plugin/.claude-plugin/plugin.json.' >&2
             exit 1
           fi
           install_archive="$RUNNER_TEMP/density-release/density-launch-film.zip"
           cp "$archive" "$install_archive"
-          gh release create "$GITHUB_REF_NAME" "$archive" "$install_archive" --repo "$GITHUB_REPOSITORY" \
+          gh release create "$GITHUB_REF_NAME" "$archive" "$install_archive" "$plugin_archive" --repo "$GITHUB_REPOSITORY" \
             --verify-tag --generate-notes --title "Density Launch Film $GITHUB_REF_NAME"

@@ -1,6 +1,7 @@
 """Input contract for the five-act Density preset."""
 
 from bisect import bisect_right
+from dataclasses import dataclass
 import json
 import math
 from pathlib import Path
@@ -59,20 +60,60 @@ def check_format(config):
     return Timeline(config.get("duration_sec", 60), config.get("bpm", 128))
 
 
-def media_keys(items):
+@dataclass(frozen=True)
+class MediaEntry:
+    key: str
+    format: str
+    start_sec: float = 0.0
+    end_sec: float | None = None
+
+    @property
+    def filename(self):
+        return f"{self.key}.{self.format}"
+
+
+def _media_second(item, label, field, default):
+    if field not in item:
+        return default
+    value = item[field]
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+        raise ValueError(f"{label}.{field} must be a finite non-negative number.")
+    return float(value)
+
+
+def media_entries(items):
     if not isinstance(items, list) or not items:
-        raise ValueError("media must be a non-empty array of JPEG entries.")
-    keys = []
+        raise ValueError("media must be a non-empty array of JPEG or MP4 entries.")
+    entries = []
+    keys = set()
     for index, item in enumerate(items):
+        label = f"media[{index}]"
         key = item.get("key") if isinstance(item, dict) else None
         if not isinstance(key, str) or not re.fullmatch(r"[\w-][\w.-]*", key):
-            raise ValueError(f"media[{index}].key must be a safe JPEG filename stem: {key!r}")
+            raise ValueError(f"{label}.key must be a safe filename stem: {key!r}")
         if re.fullmatch(r"CON|PRN|AUX|NUL|(?:COM|LPT)[1-9¹²³]", key.split(".")[0], re.IGNORECASE):
-            raise ValueError(f"media[{index}].key uses a reserved filename: {key!r}")
-        keys.append(key)
-    if len(set(key.casefold() for key in keys)) != len(keys):
-        raise ValueError("media keys must be unique (case-insensitive).")
-    return keys
+            raise ValueError(f"{label}.key uses a reserved filename: {key!r}")
+        if key.casefold() in keys:
+            raise ValueError("media keys must be unique (case-insensitive).")
+        keys.add(key.casefold())
+
+        local = item.get("local_file", "")
+        if "local_file" in item and (not isinstance(local, str) or not local):
+            raise ValueError(f"{label}.local_file must be a non-empty path.")
+        inferred = "mp4" if Path(local).suffix.lower() == ".mp4" else "jpg"
+        kind = item.get("format", inferred)
+        if kind not in ("jpg", "mp4"):
+            raise ValueError(f"{label}.format must be jpg or mp4.")
+        if kind == "jpg" and ("start_sec" in item or "end_sec" in item):
+            raise ValueError(f"{label}.start_sec and end_sec require MP4 format.")
+        if kind == "mp4" and "source_second" in item:
+            raise ValueError(f"{label}.source_second is for extracting a JPEG. Use start_sec to trim an MP4.")
+        start = _media_second(item, label, "start_sec", 0.0)
+        end = _media_second(item, label, "end_sec", None)
+        if end is not None and end <= start:
+            raise ValueError(f"{label}.end_sec must be greater than start_sec.")
+        entries.append(MediaEntry(key, kind, start, end))
+    return entries
 
 
 def load_config(path):
@@ -112,7 +153,7 @@ def _object_list(config, field):
 def validate_storyboard(config):
     """Validate the fields the renderer consumes before opening media or encoding."""
     timeline = check_format(config)
-    keys = media_keys(config.get("media"))
+    media = media_entries(config.get("media"))
     _check_text(config, ("opening_word", "opening_sub", "opening_tag"))
 
     if "accent_rgb" in config:
@@ -130,15 +171,15 @@ def validate_storyboard(config):
         _check_text(slam, ("text",), optional=("sub",), prefix=f"{label}.")
         if "dark" in slam and not isinstance(slam["dark"], bool):
             raise ValueError(f"{label}.dark must be a boolean.")
-        _check_index(slam.get("flash_media_index"), f"{label}.flash_media_index", len(keys), optional=True)
+        _check_index(slam.get("flash_media_index"), f"{label}.flash_media_index", len(media), optional=True)
 
     for label, chapter in _object_list(config, "chapters"):
         _check_text(chapter, ("title_en", "title_zh", "path"), optional=("telemetry", "badge"), prefix=f"{label}.")
-        _check_index(chapter.get("media_index"), f"{label}.media_index", len(keys))
+        _check_index(chapter.get("media_index"), f"{label}.media_index", len(media))
 
     outro = config.get("outro")
     if not isinstance(outro, dict):
         raise ValueError("outro must be an object.")
     _check_text(outro, ("headline", "brand", "path"), prefix="outro.")
-    _check_index(outro.get("media_index"), "outro.media_index", len(keys), optional=True)
-    return timeline, keys
+    _check_index(outro.get("media_index"), "outro.media_index", len(media), optional=True)
+    return timeline, media

@@ -4,7 +4,7 @@
 
 ### 一条命令安装
 
-在目标项目目录运行 [README 的安装命令](../README.md#安装-skill)。命令使用 `npx` 下载最新正式版 ZIP 并复制完整运行时。按客户端选择 `-a` 参数。
+在目标项目目录运行 README 的安装命令。命令使用 Node.js 22.20+ 的 `npx` 下载最新正式版 ZIP 并复制完整运行时。按客户端选择 `-a` 参数。 [一行安装命令](../README.zh-CN.md#安装-skill)
 
 | 客户端 | 参数 |
 | --- | --- |
@@ -14,12 +14,12 @@
 | Cursor | `-a cursor` |
 | WorkBuddy Code CLI · WorkBuddy 项目开发模式 | `-a codebuddy` |
 
-可以一次指定多个客户端，例如 `-a codex antigravity codebuddy`。WorkBuddy 桌面版的普通任务使用下方的 ZIP 导入方式。首次渲染所需的 Python 和 FFmpeg 环境见[首次运行](../DIRECTOR.md#first-run)。
+可以一次指定多个客户端，例如 `-a codex antigravity codebuddy`。一行命令会将 Cursor 和 Codex 安装到共享的 `.agents/skills/`。WorkBuddy 桌面版的普通任务使用下方的 ZIP 导入方式。首次渲染所需的 Python 和 FFmpeg 环境见[首次运行](../DIRECTOR.md#first-run)。
 
 ### 在源码仓库使用
 
 ```sh
-git clone https://github.com/EVEDensity/Density-launch-film.git
+git clone --depth 1 https://github.com/EVEDensity/Density-launch-film.git
 cd Density-launch-film
 ```
 
@@ -35,7 +35,7 @@ cd Density-launch-film
 
 ### 在其他工作区使用
 
-从 GitHub Releases 下载 `density-launch-film-v<版本>.zip`。需要测试开发版时，可以从通过检查的 Actions 运行下载 ZIP，或复制仓库中的完整 Skill 目录。ZIP 解压后的顶层目录为 `density-launch-film/`，其中有 `SKILL.md`、`runtime/` 和客户端元数据。表中的 `~` 指当前系统用户的主目录。 [Releases](https://github.com/EVEDensity/Density-launch-film/releases) · [Skill 目录](../plugin/skills/density-launch-film/) · [首次运行](../DIRECTOR.md#first-run)
+从 GitHub Releases 下载 `density-launch-film-v<版本>.zip`。测试开发版时，从通过检查的 Actions 运行下载 `density-release` 构件，或在源码仓库运行 `python tools/package_skill.py --archive`。Skill ZIP 解压后的顶层目录为 `density-launch-film/`，其中有 `SKILL.md`、`runtime/` 和客户端元数据。表中的 `~` 指当前系统用户的主目录。 [Releases](https://github.com/EVEDensity/Density-launch-film/releases) · [首次运行](../DIRECTOR.md#first-run)
 
 | 客户端 | 独立安装 |
 | --- | --- |
@@ -46,7 +46,7 @@ cd Density-launch-film
 | Cursor | 将完整目录复制到目标项目的 `.cursor/skills/`。 |
 | Claude Code | 运行下方的插件安装命令，也可以把完整目录复制到 `~/.claude/skills/`。 |
 
-Claude Code 插件安装需要有仓库读取权限。安装后可用 `/density-launch-film:density-launch-film` 调用 Skill。
+Claude Code 2.1.224 或更新版本可通过 marketplace 安装插件。插件从该版本对应的 GitHub Release ZIP 安装。安装后可用 `/density-launch-film:density-launch-film` 调用 Skill。
 
 ```sh
 claude plugin marketplace add EVEDensity/Density-launch-film
@@ -61,13 +61,13 @@ claude plugin install density-launch-film@density-film
 
 ## 维护与发布
 
-仓库根目录的 `core/`、`styles/`、`tools/`、`requirements.txt` 和 `DIRECTOR.md` 是运行时的源文件。运行打包工具会刷新独立运行时及各客户端的项目入口。 [Skill 正文](../plugin/skills/density-launch-film/SKILL.md) · [制作流程](../DIRECTOR.md)
+仓库根目录的 `core/`、`styles/`、`tools/`、`requirements.txt` 和 `DIRECTOR.md` 是运行时的源文件。打包器在构建 ZIP 时直接从这里生成 `runtime/`，平时运行打包工具会刷新客户端的项目入口。 [Skill 正文](../plugin/skills/density-launch-film/SKILL.md) · [制作流程](../DIRECTOR.md)
 
-1. 从仓库根目录执行 `python tools/package_skill.py`，将更新后的运行时和项目入口一并提交。
+1. 从仓库根目录执行 `python tools/package_skill.py`，提交源文件和生成的客户端项目入口。
 2. 执行 `python tools/package_skill.py --check`，并用装好 `requirements.txt` 的 Python 执行 `python -m unittest discover -s tests -v`。
-3. 发布时更新 `plugin/.claude-plugin/plugin.json` 的版本，再执行 `python tools/package_skill.py --archive`。可在 `--archive` 后指定其他输出目录。ZIP 默认写入 `dist/`。
-4. 在包含该版本的提交上推送对应的 `v<版本>` 标签。三平台均通过后，工作流会在 GitHub Release 附上两个内容相同的 ZIP。带版本号的文件用于固定版本，`density-launch-film.zip` 供 README 的最新版本命令下载。标签必须与带版本号的 ZIP 一致。
+3. 发布时同步更新 `plugin/.claude-plugin/plugin.json` 的版本和 `.claude-plugin/marketplace.json` 中的插件 ZIP 链接。用 `python tools/package_skill.py --archive` 和 `python tools/package_skill.py --plugin-archive` 本地构建。两条命令默认写入 `dist/`，也可以传入输出目录。
+4. 在包含该版本的提交上推送对应的 `v<版本>` 标签。三平台均通过后，工作流会把固定版本的 Skill ZIP、README 使用的 `density-launch-film.zip` 和固定版本的 Claude Code 插件 ZIP 附到 GitHub Release。
 
-GitHub Actions 构建一份 ZIP，并在 Windows、macOS、Linux runner 上把它解压到仓库外，用内置 JPEG 渲染并验片。Linux 额外预检一份中文分镜。 [检查工作流](../.github/workflows/check.yml)
+GitHub Actions 在 Windows、macOS、Linux runner 上将 Skill 解压到仓库外，渲染内置 JPEG 样片并跑混剪回归测试。Linux 额外预检一份中文分镜。发布演示 MP4 时，将它上传到对应的 GitHub Release，再在 README 引用附件。预览关键帧可以提交到 `docs/demo/`。CI 检查 Git 跟踪的运行时副本和演示 MP4。 [检查工作流](../.github/workflows/check.yml)
 
 `films/<slug>/media/` 保存用于复现的选定素材和署名。`films/<slug>/candidate-media/`、`films/<slug>/renders/` 和 `dist/` 是本机生成目录。仓库根目录的 `.local/` 可放临时工作素材和试验输出。若某部影片是本机草稿，可在本机的 `.git/info/exclude` 加上它的完整影片目录路径。 [Git 忽略规则](../.gitignore) · [素材授权](../LICENSES/media.md)

@@ -1,55 +1,68 @@
-<div align="center">
+[简体中文](README.zh-CN.md)
 
-https://github.com/user-attachments/assets/edd64154-875a-46ec-8604-bb37e52c9020
+# Density Launch Film
 
-</div>
+Turn JPEG photos and short MP4 clips into a five-act launch film, teaser, or year-in-review reel. Set the runtime and BPM in a JSON storyboard, then render a stereo MP4 with the Original or Archive score.
 
-<h1 align="center">Density Launch Film</h1>
+[![Five frames from the 2026 demo, showing the letter mask, title impact, telemetry chapter, strobe montage, and capsule finale](docs/demo/five-act-preview.jpg)](https://github.com/EVEDensity/Density-launch-film/releases/download/v2.1.0/2026_year_in_review_blockbuster.mp4)
 
-把 JPEG、JSON 分镜和程序配乐渲染成五幕产品发布片或照片预告。Blockbuster 风格默认输出 **60 秒 · 128 BPM · 1280×720 · 30 fps · 双声道 MP4**。修改 `duration_sec` 和 `bpm` 后，五幕切点与 Original、Archive 两套配乐会按新的节拍重排。 [风格与样片](styleboard/README.md)
+Letter mask → Title impacts → Telemetry chapters → Strobe cuts → Capsule finale. [Download the 2026 demo](https://github.com/EVEDensity/Density-launch-film/releases/download/v2.1.0/2026_year_in_review_blockbuster.mp4)
 
-## 安装 Skill
+## Install
 
-装有 Node.js 和 npm 时，在目标项目目录运行这一条命令，将最新正式版的独立 Skill 安装到 Codex。
+Run the command for your agent from your project directory with Node.js 22.20+.
+
+**Claude Code**
+
+```sh
+npx -y skills add https://github.com/EVEDensity/Density-launch-film/releases/latest/download/density-launch-film.zip -a claude-code -y --copy
+```
+
+**Cursor**
+
+```sh
+npx -y skills add https://github.com/EVEDensity/Density-launch-film/releases/latest/download/density-launch-film.zip -a cursor -y --copy
+```
+
+**Codex**
 
 ```sh
 npx -y skills add https://github.com/EVEDensity/Density-launch-film/releases/latest/download/density-launch-film.zip -a codex -y --copy
 ```
 
-打开新会话后调用 `$density-launch-film`。重跑命令即可升级，其他客户端可替换 `-a codex`。WorkBuddy 桌面版可直接导入 ZIP。 [下载 ZIP](https://github.com/EVEDensity/Density-launch-film/releases/latest/download/density-launch-film.zip) · [各客户端安装方式](docs/toolkit.md#安装-skill)
+Start a new agent session and ask “Use Density Launch Film to render and verify the bundled 15-second sample.” Rerun the install command to update the skill. [Download the skill ZIP](https://github.com/EVEDensity/Density-launch-film/releases/latest/download/density-launch-film.zip) · [Other installation methods](docs/toolkit.md#安装-skill)
 
-在 Agent 对话中可以说「用 Density Launch Film 渲染内置的 15 秒样片，验片后给我 MP4」。
+## Render the sample
 
-## 在新电脑上跑通第一支片
-
-安装 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和带 `ffprobe`、`libx264`、AAC 的 [FFmpeg](https://ffmpeg.org/download.html)，让运行 Skill 的终端可以在 PATH 找到它们。Windows、macOS、Linux 的安装指引和 Python 虚拟环境用法见[首次运行](DIRECTOR.md#first-run)。
-
-在仓库根目录运行。命令用两张内置练习图预检、渲染并验片，把 15 秒 MP4 和五幕验片图写入 `films/smoke-test/renders/`。首次解析 Python 及其依赖需要网络或已有缓存。
+Install uv and an FFmpeg build with ffprobe, libx264 and AAC. From the checkout, run the command below. From an installed skill, run it inside `runtime/` and point `--out` at an absolute path in your workspace. [Setup by operating system](DIRECTOR.md#first-run)
 
 ```sh
 uv run --no-project --python 3.12 --with-requirements requirements.txt python tools/smoke_test.py --out films/smoke-test/renders
 ```
 
-独立安装后，从 Skill 的 `runtime/` 运行同一命令，将 `--out` 改成自己工作区里的绝对路径。
+The check writes a 15-second MP4 and five review frames. Add `--score archive` to hear the tape clicks and four-note theme.
 
-## 制作自己的影片
+## Make a film
 
-1. 用模板创建 `films/<slug>/launch-film.json`，设置片长、BPM 和各幕字幕。支持 JSON Schema 的编辑器可以提示分镜字段。 [分镜字段与五幕时间表](DIRECTOR.md#storyboard)
-2. 按镜头准备 JPEG，确认题材、构图及署名。把选中的图片和来源记录放进该片的 `media/`。 [抓图与来源记录](DIRECTOR.md#prepare-media)
-3. 用下面的命令预检、渲染并验片。MP4 和验片图会写入该片的 `renders/`。加 `--score archive` 可使用 Archive 配乐。 [渲染](DIRECTOR.md#render) · [验片](DIRECTOR.md#verify)
+Copy the storyboard template to `films/my-film/launch-film.json`. The preset defaults to 60 seconds and 128 BPM and exports at 1280×720, 30 fps. Adjust `duration_sec`, `bpm`, and the act titles for your brief. [Storyboard template](styles/blockbuster-promo-video/templates/study.json) · [Five-act beat map](styles/blockbuster-promo-video/STYLE.md)
+
+MP4 clips require version 2.2.0 or later. Put `ridge.jpg` and `motion.mp4` in the film's `media/` directory for this example. Chapters select either one by zero-based `media_index`.
+
+```json
+{
+  "media": [
+    { "key": "ridge" },
+    { "key": "motion", "format": "mp4", "start_sec": 0.5, "end_sec": 4.5 }
+  ]
+}
+```
+
+MP4 clips play at their original speed and hold their last frame when a shot runs longer. The score supplies the exported audio. Keep selected assets and source credits with the storyboard. [Media preparation and trim rules](DIRECTOR.md#prepare-media)
 
 ```sh
 uv run --no-project --python 3.12 --with-requirements requirements.txt python tools/make_film.py --config films/my-film/launch-film.json
 ```
 
-## 仓库结构
+The command preflights the inputs, renders the film, and writes the export and review frames to `renders/`. [Production guide](DIRECTOR.md) · [Example films](styleboard/README.md) · [Release process](docs/toolkit.md#维护与发布)
 
-| 位置 | 内容 |
-| --- | --- |
-| [core/render/](core/render/) · [styles/](styles/) | 渲染、配乐、风格规则和用户分镜模板 |
-| [tools/](tools/) | 环境检查、取图、验片、样片和打包命令 |
-| [films/](films/) · [styleboard/](styleboard/README.md) | Density 原版与 Reel 01 的分镜、JPEG、署名及复现入口 |
-| [plugin/skills/density-launch-film/](plugin/skills/density-launch-film/) | Skill 正文、独立运行时与发布资源 |
-| [docs/toolkit.md](docs/toolkit.md) · [DIRECTOR.md](DIRECTOR.md) | 安装与维护说明、完整制作流程 |
-
-工具、文档和通用练习素材采用 Apache 2.0。影片素材遵循各自的授权与署名要求。 [许可证](LICENSE) · [素材授权](LICENSES/media.md)
+The toolkit and practice assets are Apache 2.0. Film-specific media follows its source terms. [License](LICENSE) · [Media credits](LICENSES/media.md)

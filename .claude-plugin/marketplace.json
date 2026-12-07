@@ -6,8 +6,11 @@
   "plugins": [
     {
       "name": "density-launch-film",
-      "source": "./plugin",
-      "description": "Density Launch Film creates five-act photo promos from a JSON storyboard."
+      "source": {
+        "source": "archive",
+        "url": "https://github.com/EVEDensity/Density-launch-film/releases/download/v2.2.0/density-launch-film-plugin-v2.2.0.zip"
+      },
+      "description": "Create five-act films from JPEGs, MP4 clips and a JSON storyboard."
     }
   ],
   "metadata": {

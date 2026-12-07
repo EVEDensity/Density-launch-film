@@ -24,7 +24,7 @@ With a Python 3.10+ virtual environment, run `python -m pip install -r requireme
 
 ## Storyboard
 
-Copy the template into a film directory such as `films/my-film/`, then edit it for your brief. Use the bundled JPEGs for a demo. Name selected JPEGs `<key>.jpg` and preserve the storyboard's media order for index-based shots and the finale. [Storyboard template](styles/blockbuster-promo-video/templates/study.json) · [Practice assets](styles/blockbuster-promo-video/templates/media/)
+Copy the template into a film directory such as `films/my-film/`, then edit it for your brief. Use the bundled JPEGs for a demo. Name prepared files `<key>.jpg` or `<key>.mp4` and keep the storyboard's media order for index-based shots and the finale. [Storyboard template](styles/blockbuster-promo-video/templates/study.json) · [Practice assets](styles/blockbuster-promo-video/templates/media/)
 
 The template's `$schema` enables field completion and structural checks in compatible editors. For offline editing, point it to the bundled schema using a path relative to the storyboard. Preflight validates cross-field rules such as index bounds and duplicate media keys. [JSON Schema](styles/blockbuster-promo-video/templates/storyboard.schema.json)
 
@@ -33,17 +33,17 @@ The template's `$schema` enables field completion and structural checks in compa
 | `duration_sec`, `bpm` | Positive numbers. Defaults are 60 seconds and 128 BPM. The five acts scale with duration and snap to the beat grid where possible. Use short copy and fewer chapters at shorter durations. |
 | `width`, `height`, `fps` | Optional. The values for this preset are 1280, 720 and 30. |
 | `opening_word`, `opening_sub`, `opening_tag` | Strings for the image mask, subtitle and small label. |
-| `media` | One or more entries. Each has a unique `key` that is safe as a filename stem, with case-insensitive uniqueness. Add source fields when using the media fetcher. |
+| `media` | One or more JPEG or MP4 entries. Each has a filename-safe `key`, unique without regard to case. Set `format` to `"mp4"` for a prepared clip. When `format` is omitted, an `.mp4` `local_file` selects MP4 and other entries default to JPEG. |
 | `slams` | One or more title cards with string `text`. Optional fields are string `sub`, boolean `dark` and `flash_media_index`. |
-| `chapters` | One or more photo chapters with `media_index` and strings `title_en`, `title_zh`, `path`. Optional `telemetry` and `badge` are strings. |
+| `chapters` | One or more chapters with `media_index` and strings `title_en`, `title_zh`, `path`. Optional `telemetry` and `badge` are strings. |
 | `accent_rgb`, `climax_stamps` | Optional. Accent is three integers from 0 to 255. Stamps are a non-empty array of strings. |
-| `outro` | Strings `headline`, `brand`, `path`. Set `media_index` to hold a specific photo. Omit it or use `null` to cycle through `media`. |
+| `outro` | Strings `headline`, `brand`, `path`. Set `media_index` to keep a specific asset in the capsule. Omit it or use `null` to cycle through `media`. |
 
-All image indices are zero-based integers smaller than the number of media entries. Omit `flash_media_index` or use `null` for a title card without a photo flash.
+All media indices are zero-based integers smaller than the number of media entries. Omit `flash_media_index` or use `null` for a title card without a media flash.
 
 ## Prepare media
 
-For a new film, verify factual captions against primary sources and search for images by shot. Prepare candidates in a new directory in the film workspace. Open each JPEG at the intended crop and check its subject, source and license. Keep the chosen JPEGs and credits together in the film's `media/` directory.
+For a new film, verify factual captions against primary sources and source each shot. Prepare candidates in a new directory in the film workspace. Review each asset at the intended crop and check its subject, source and license. Keep the chosen JPEGs, MP4s and credits together in the film's `media/` directory.
 
 The commands below use `films/my-film/` as the workspace. From an installed Skill, replace it with your film's absolute path.
 
@@ -52,21 +52,31 @@ uv run --no-project --python 3.12 --with-requirements requirements.txt python to
 ```
 
 - `query` searches Wikimedia Commons by default. It finds a landscape JPEG with machine-readable CC BY, CC BY-SA, CC0 or public-domain mark terms. Refine the query or select a specific source when the result misses the shot. Review the source page for any attribution and adaptation terms.
-- `local_file` supplies an exact JPEG and takes precedence over a query. Its path can be absolute or relative to the storyboard. Use `--media` during render to read an entire directory of prepared JPEGs.
-- `source_url` supplies a verified HTTPS image or MP4. Set `credit.author`, `credit.license` and `credit.license_url` per entry or provide common defaults in `source_credit`. Check the specific asset's reuse terms.
-- `source_second` extracts the frame at that second from a direct MP4. Multiple entries from the same URL share the download. A film's supplied JPEGs preserve its selected crops and grading inputs.
+- `local_file` supplies a JPEG or MP4 and takes precedence over a query. Its path can be absolute or relative to the storyboard. Use `--media` to render an entire directory of prepared assets.
+- `source_url` supplies a verified HTTPS image or MP4. Set `format` to `"mp4"` to keep a direct video source as a clip. Set `credit.author`, `credit.license` and `credit.license_url` per entry or provide common defaults in `source_credit`. Review the asset's reuse terms.
+- `source_second` extracts a JPEG still from a direct MP4. Keep the entry in JPEG format for this workflow. Multiple entries from the same URL share the download.
 
-The fetcher writes JPEGs and `credits.json` together after successful lookup and decoding. Keep the corresponding credit records if you select a subset.
+The fetcher writes the assets and `credits.json` together after successful lookup and decoding. Keep the corresponding credit records if you select a subset.
+
+### Trim and place MP4 clips
+
+Set optional `start_sec` and `end_sec` in source seconds. Playback starts at zero by default and runs up to the exclusive end or the end of the file, whichever comes first. The selected range must contain a decodable video frame.
+
+```json
+{ "key": "motion", "format": "mp4", "start_sec": 0.5, "end_sec": 4.5 }
+```
+
+This entry reads `media/motion.mp4`. Use its index anywhere the storyboard selects an asset, including chapters, title flashes and the capsule. Clips start from the chosen in-point on every cut. They play at normal speed, crop to the 16:9 canvas and follow the preset camera and grade. A beat cut can end the shot early. A longer shot holds the last frame of the clip. The selected score supplies the full stereo soundtrack.
 
 ## Render
 
-One command preflights the storyboard, fonts and prepared JPEGs, encodes the MP4 and verifies the result. For an installed Skill, pass the absolute path to the storyboard in your film workspace.
+One command preflights the storyboard, fonts and prepared assets, encodes the MP4 and verifies the result. For an installed Skill, pass the absolute path to the storyboard in your film workspace.
 
 ```sh
 uv run --no-project --python 3.12 --with-requirements requirements.txt python tools/make_film.py --config films/my-film/launch-film.json
 ```
 
-By default the command reads the JPEGs from `media/` beside the storyboard. It writes the MP4 to `renders/` and one frame per act to `renders/review/`. Use `--media` or `--output` to select other paths. An explicit output path ending in `.mp4` places the review folder beside that MP4.
+By default the command reads JPEGs and MP4s from `media/` beside the storyboard. It writes the export to `renders/` and one frame per act to `renders/review/`. Use `--media` or `--output` to select other paths. An explicit output path ending in `.mp4` places the review folder beside that MP4.
 
 To run the stages separately, use these commands and the verification command below. Use the same font overrides in preflight and render.
 
@@ -91,4 +101,4 @@ uv run --no-project --python 3.12 --with-requirements requirements.txt python to
 
 Check `"ok": true` in the JSON report. It includes the expected and observed video duration, frame rate, dimensions and audio properties. The optional review directory receives one JPEG per act. A failed check exits with code 1.
 
-Play the file at normal speed. Check the subject against each caption, read the full title and subtitle before the next cut, and listen across the blackout and reveal. Watch a cycling capsule through the last frame with the headline in view. Keep the selected JPEGs and credit manifest with the film.
+Play the file at normal speed. Check the subject against each caption, read the full title and subtitle before the next cut, and listen across the blackout and reveal. Inspect clip motion and trim points. Watch a cycling capsule through the last frame with the headline in view. Keep the selected assets and credit manifest with the film.

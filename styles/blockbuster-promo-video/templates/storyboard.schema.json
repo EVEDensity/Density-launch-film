@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Density Launch Film storyboard",
-  "description": "The Blockbuster preset. Run preflight to validate media indices, filename uniqueness, timing, fonts and JPEGs.",
+  "description": "The Blockbuster preset. Run preflight to validate media indices, filename uniqueness, timing, fonts, JPEGs and MP4s.",
   "type": "object",
   "required": ["opening_word", "opening_sub", "opening_tag", "media", "slams", "chapters", "outro"],
   "properties": {
@@ -32,12 +32,15 @@
         "type": "object",
         "required": ["key"],
         "properties": {
-          "key": { "type": "string", "minLength": 1, "description": "Unique filename stem for a prepared JPEG." },
+          "key": { "type": "string", "minLength": 1, "description": "Unique filename stem for a prepared JPEG or MP4." },
+          "format": { "enum": ["jpg", "mp4"], "description": "Prepared file extension. If omitted, an .mp4 local_file implies mp4; all other entries use jpg." },
+          "start_sec": { "type": "number", "minimum": 0, "description": "MP4 playback start in source seconds. Defaults to zero." },
+          "end_sec": { "type": "number", "minimum": 0, "description": "Optional exclusive end in source seconds. Must be after start_sec." },
           "local_file": { "type": "string", "minLength": 1 },
           "source": { "type": "string" },
           "query": { "type": "string", "minLength": 1 },
           "source_url": { "type": "string", "pattern": "^https://" },
-          "source_second": { "type": "number", "minimum": 0 },
+          "source_second": { "type": "number", "minimum": 0, "description": "Extract a JPEG still from a source MP4 at this second." },
           "credit": { "$ref": "#/$defs/credit" }
         }
       }

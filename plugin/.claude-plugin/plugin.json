@@ -1,7 +1,7 @@
 {
   "name": "density-launch-film",
-  "version": "2.1.0",
-  "description": "Density Launch Film creates and verifies five-act photo promos from a JSON storyboard.",
+  "version": "2.2.0",
+  "description": "Create and verify five-act films from JPEGs, MP4 clips and a JSON storyboard.",
   "repository": "https://github.com/EVEDensity/Density-launch-film",
   "license": "Apache-2.0",
   "author": {

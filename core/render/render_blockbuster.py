@@ -20,6 +20,7 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 from check_environment import media_tools
 from fetch_media import prepare
+from clips import clip_frames
 from fonts import storyboard_fonts
 from photos import read_photo
 from storyboard import FORMAT, Timeline, load_config, validate_storyboard
@@ -62,37 +63,68 @@ def draw_centered(draw: ImageDraw.ImageDraw, text: str, y: int, font, fill, x: i
     draw.text((x - (left + right) // 2, y - (top + bottom) // 2), text, font=font, fill=fill)
 
 
-def load_and_grade_photos(media_dir: Path, keys: list[str]) -> list[Image.Image]:
+def vignette():
     yy, xx = np.mgrid[0:CANVAS_H, 0:CANVAS_W].astype(np.float32)
     nx = (xx - CANVAS_W / 2.0) / (CANVAS_W / 2.0)
     ny = (yy - CANVAS_H / 2.0) / (CANVAS_H / 2.0)
-    vig = np.clip(1.0 - 0.42 * (nx * nx * 0.52 + ny * ny * 0.65), 0.34, 1.0)[..., None]
+    return np.clip(1.0 - 0.42 * (nx * nx * 0.52 + ny * ny * 0.65), 0.34, 1.0)[..., None]
 
-    photos = []
-    for key in keys:
-        im = read_photo(media_dir / f"{key}.jpg")
-        iw, ih = im.size
-        tr, cr = CANVAS_W / CANVAS_H, iw / ih
-        if cr > tr:
-            nw = int(ih * tr)
-            x0 = (iw - nw) // 2
-            im = im.crop((x0, 0, x0 + nw, ih))
-        else:
-            nh = int(iw / tr)
-            y0 = (ih - nh) // 2
-            im = im.crop((0, y0, iw, y0 + nh))
-        im = im.resize((CANVAS_W, CANVAS_H), Image.Resampling.LANCZOS)
-        im = ImageEnhance.Contrast(im).enhance(1.20)
-        im = ImageEnhance.Color(im).enhance(1.12)
-        arr = np.asarray(im, dtype=np.float32)
-        lum = (0.299 * arr[..., 0] + 0.587 * arr[..., 1] + 0.114 * arr[..., 2])[..., None] / 255.0
-        sh = np.clip(1.0 - lum * 1.65, 0.0, 1.0)[..., 0]
-        hi = np.clip((lum - 0.48) * 1.9, 0.0, 1.0)[..., 0]
-        arr[..., 0] = arr[..., 0] * (1.0 - 0.10 * sh) + 20.0 * hi
-        arr[..., 1] = arr[..., 1] + 4.0 * sh + 7.0 * hi
-        arr[..., 2] = arr[..., 2] + 18.0 * sh - 9.0 * hi
-        photos.append(Image.fromarray(np.clip(arr * vig, 0, 255).astype(np.uint8), mode="RGB"))
-    return photos
+
+def crop_photo(image):
+    iw, ih = image.size
+    tr, cr = CANVAS_W / CANVAS_H, iw / ih
+    if cr > tr:
+        nw = max(1, int(ih * tr))
+        x0 = (iw - nw) // 2
+        image = image.crop((x0, 0, x0 + nw, ih))
+    else:
+        nh = max(1, int(iw / tr))
+        y0 = (ih - nh) // 2
+        image = image.crop((0, y0, iw, y0 + nh))
+    return image.resize((CANVAS_W, CANVAS_H), Image.Resampling.LANCZOS)
+
+
+def grade(image, falloff):
+    image = ImageEnhance.Contrast(image).enhance(1.20)
+    image = ImageEnhance.Color(image).enhance(1.12)
+    arr = np.asarray(image, dtype=np.float32)
+    lum = (0.299 * arr[..., 0] + 0.587 * arr[..., 1] + 0.114 * arr[..., 2]) / 255.0
+    sh = np.clip(1.0 - lum * 1.65, 0.0, 1.0)
+    hi = np.clip((lum - 0.48) * 1.9, 0.0, 1.0)
+    arr[..., 0] = arr[..., 0] * (1.0 - 0.10 * sh) + 20.0 * hi
+    arr[..., 1] = arr[..., 1] + 4.0 * sh + 7.0 * hi
+    arr[..., 2] = arr[..., 2] + 18.0 * sh - 9.0 * hi
+    return Image.fromarray(np.clip(arr * falloff, 0, 255).astype(np.uint8), mode="RGB")
+
+
+class ShotPlayback:
+    def __init__(self, media_dir, entries, staging, max_frames):
+        self.falloff = vignette()
+        self.sources = []
+        for index, entry in enumerate(entries):
+            path = media_dir / entry.filename
+            if entry.format == "mp4":
+                source = clip_frames(path, entry, staging / f"clip-{index}",
+                                     width=CANVAS_W, height=CANVAS_H, fps=FPS, limit=max_frames)
+            else:
+                source = grade(crop_photo(read_photo(path)), self.falloff)
+            self.sources.append(source)
+        self.cut = None
+        self.start_frame = 0
+        self.last_path = None
+        self.last_plate = None
+
+    def sample(self, index, cut, frame, zoom, pan_x=0.0):
+        source = self.sources[index]
+        if isinstance(source, tuple):
+            if cut != self.cut:
+                self.cut, self.start_frame = cut, frame
+            path = source[min(frame - self.start_frame, len(source) - 1)]
+            if path != self.last_path:
+                self.last_plate = grade(read_photo(path), self.falloff)
+                self.last_path = path
+            source = self.last_plate
+        return sample_cam(source, zoom, pan_x)
 
 
 def sample_cam(photo: Image.Image, zoom: float = 1.06, pan_x: float = 0.0, pan_y: float = 0.0) -> Image.Image:
@@ -250,7 +282,7 @@ def synthesize_audio(wav_path: str, duration: float, bpm: float) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Render a beat-synchronised blockbuster promo video from JSON.")
     parser.add_argument("--config", required=True, type=Path, help="Path to storyboard JSON config")
-    parser.add_argument("--media", type=Path, help="Use these exact local JPEGs. Omit to fetch the storyboard sources.")
+    parser.add_argument("--media", type=Path, help="Prepared JPEG and MP4 directory. Omit to prepare storyboard sources.")
     parser.add_argument("--output", required=True, type=Path, help="Output MP4 file path")
     parser.add_argument("--score", choices=("original", "archive"), default="original",
                         help="Soundtrack preset (default: original)")
@@ -260,7 +292,7 @@ def main() -> None:
     args = parser.parse_args()
 
     cfg = load_config(args.config)
-    timeline, keys = validate_storyboard(cfg)
+    timeline, entries = validate_storyboard(cfg)
     f_black, f_mono, f_cjk = storyboard_fonts(cfg, args)
     duration, bpm = timeline.duration, timeline.bpm
     total_frames = timeline.frames
@@ -269,19 +301,26 @@ def main() -> None:
 
     output = args.output.resolve()
     media_dir = args.media
+    config_dir = args.config.resolve().parent
+    if media_dir is None:
+        inputs = (config_dir / item["local_file"] for item in cfg["media"] if "local_file" in item)
+    else:
+        inputs = (media_dir / entry.filename for entry in entries)
+    if any(path.resolve() == output for path in inputs):
+        raise ValueError("--output cannot overwrite a storyboard media input.")
+
     if media_dir is None:
         media_tools(verify=False)
         output.parent.mkdir(parents=True, exist_ok=True)
         acquired = Path(tempfile.mkdtemp(prefix=output.stem + "-media-", dir=output.parent))
         try:
-            prepare(cfg, acquired, args.config.resolve().parent)
+            prepare(cfg, acquired, config_dir)
         except BaseException:
             if acquired.is_dir() and not any(acquired.iterdir()):
                 acquired.rmdir()
             raise
         media_dir = acquired
         print(f"[MEDIA] {acquired}", flush=True)
-    photos = load_and_grade_photos(media_dir, keys)
     scrim = build_scrim()
     slams = cfg["slams"]
     chapters = cfg["chapters"]
@@ -291,6 +330,8 @@ def main() -> None:
 
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmpdir, ExitStack() as cleanup:
+        shots = ShotPlayback(media_dir, entries, Path(tmpdir), total_frames)
+        count = len(entries)
         wav_path = os.path.join(tmpdir, "score.wav")
         audio_options = []
         if args.score == "archive":
@@ -316,9 +357,10 @@ def main() -> None:
             pulse = (f / FPS) / timeline.beat_sec
             beat = timeline.reference(pulse)
             if beat < 15.0:
-                idx = int(pulse * 2.0) % len(photos)
+                slot = int(pulse * 2.0)
                 sub = (pulse * 2.0) % 1.0
-                plate = sample_cam(photos[idx], 1.06 + 0.14 * (1.0 - ease_out_expo(sub)), 0.18 * math.sin(pulse))
+                zoom = 1.06 + 0.14 * (1.0 - ease_out_expo(sub))
+                plate = shots.sample(slot % count, (1, slot), f, zoom, 0.18 * math.sin(pulse))
                 zt = clamp((beat - 11.8) / 3.2)
                 if zt > 0.82:
                     frame = plate
@@ -343,7 +385,7 @@ def main() -> None:
                 sl = slams[s_idx]
                 flash_media_index = sl.get("flash_media_index")
                 if flash_media_index is not None and slam_beats - (lb - s_idx * slam_beats) < 0.4:
-                    frame = sample_cam(photos[flash_media_index], 1.15)
+                    frame = shots.sample(flash_media_index, (2, s_idx), f, 1.15)
                     proc.stdin.write(frame.tobytes())
                     continue
                 bg = OBSIDIAN if sl.get("dark", True) else IVORY
@@ -363,7 +405,7 @@ def main() -> None:
                 mid_k = math.exp(-max(0.0, lbeat - 4.0) * 9.0) if lbeat >= 4.0 else 0.0
                 zoom = 1.04 + (lbeat / ch_len) * 0.14 + 0.20 * attack + (0.07 * mid_k if lbeat >= 4.0 else 0.0)
                 pan_x = (1.0 if ci % 2 == 0 else -1.0) * (-0.34 + (lbeat / ch_len) * 0.68)
-                img = sample_cam(photos[ch["media_index"]], zoom, pan_x)
+                img = shots.sample(ch["media_index"], (3, ci), f, zoom, pan_x)
                 if lbeat < 0.20:
                     fw = (1.0 - lbeat / 0.20) * 0.70
                     arr = np.asarray(img, dtype=np.float32)
@@ -408,7 +450,9 @@ def main() -> None:
                     local_pulse = pulse - timeline.beats[3]
                     change = timeline.cue(91) - timeline.beats[3]
                     phase = 2.0 * min(local_pulse, change) + 3.8 * max(0.0, local_pulse - change)
-                    img = sample_cam(photos[int(phase) % len(photos)], 1.12 + 0.16 * (1.0 - (phase % 1.0)), 0.25 * math.sin(phase))
+                    slot = int(phase)
+                    zoom = 1.12 + 0.16 * (1.0 - (phase % 1.0))
+                    img = shots.sample(slot % count, (4, slot), f, zoom, 0.25 * math.sin(phase))
                     comp = Image.alpha_composite(img.convert("RGBA"), scrim)
                     hud = Image.new("RGBA", (W, H), (0, 0, 0, 0))
                     draw_centered(ImageDraw.Draw(hud), stamps[int(phase) % len(stamps)], H // 2, get_font(f_black, 114), (255, 255, 255, 245))
@@ -417,9 +461,10 @@ def main() -> None:
                 lb = beat - 102.0
                 if outro_media_index is None:
                     rotation = (pulse - timeline.beats[4]) * 0.65
-                    v_img = sample_cam(photos[int(rotation) % len(photos)], 1.05 + 0.08 * (rotation % 1.0))
+                    slot = int(rotation)
+                    v_img = shots.sample(slot % count, (5, slot), f, 1.05 + 0.08 * (rotation % 1.0))
                 else:
-                    v_img = sample_cam(photos[outro_media_index], 1.04 + 0.10 * clamp(lb / 26.0))
+                    v_img = shots.sample(outro_media_index, (5, 0), f, 1.04 + 0.10 * clamp(lb / 26.0))
                 c = ease_out_expo(clamp(lb / 2.4))
                 frame = Image.new("RGB", (W, H), IVORY)
                 cw, ch_px, rad = int(W + (590 - W) * c), int(H + (182 - H) * c), int(91 * c)

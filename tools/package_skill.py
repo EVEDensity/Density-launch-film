@@ -1,4 +1,4 @@
-"""Sync the skill and project entries, or build a versioned skill ZIP."""
+"""Refresh source checkout skill entries or build a versioned release ZIP."""
 
 import argparse
 import json
@@ -15,7 +15,7 @@ MANIFEST = ROOT / "plugin/.claude-plugin/plugin.json"
 STARTER = "styles/blockbuster-promo-video/templates"
 RUNTIME_SOURCES = (
     "LICENSE", "NOTICE", "DIRECTOR.md", "requirements.txt",
-    "core/render/archive_score.py", "core/render/fonts.py", "core/render/photos.py",
+    "core/render/archive_score.py", "core/render/clips.py", "core/render/fonts.py", "core/render/photos.py",
     "core/render/render_blockbuster.py", "core/render/storyboard.py",
     "tools/check_environment.py", "tools/fetch_media.py", "tools/make_film.py",
     "tools/smoke_test.py", "tools/verify_render.py",
@@ -57,7 +57,8 @@ def unexpected_files(expected):
     local_dirs = {"__pycache__", ".venv", "venv", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
     system_files = {".ds_store", "thumbs.db", "desktop.ini"}
     for directory, subdirs, files in os.walk(SKILL):
-        subdirs[:] = [name for name in subdirs if name not in local_dirs]
+        subdirs[:] = [name for name in subdirs
+                      if name not in local_dirs and Path(directory) / name != SKILL / "runtime"]
         for name in files:
             path = Path(directory) / name
             if path not in expected and name.lower() not in system_files and path.suffix not in {".pyc", ".pyo"}:
@@ -78,22 +79,32 @@ def sync_files(files, *, check):
         raise ValueError(f"Run tools/package_skill.py to refresh: {', '.join(sorted(stale))}")
 
 
-def write_archive(directory, files):
+def write_archive(directory, skill_files, runtime_files, *, plugin):
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     version = manifest.get("version", "")
     if manifest.get("name") != NAME or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
         raise ValueError(f"{MANIFEST} must declare {NAME} and a numeric major.minor.patch version.")
     directory = directory.resolve()
     directory.mkdir(parents=True, exist_ok=True)
-    output = directory / f"{NAME}-v{version}.zip"
+    # Source links point at the checkout. Installed copies use the bundled runtime.
+    installed_skill = {path.relative_to(SKILL).as_posix(): data for path, data in skill_files.items()}
+    installed_skill["SKILL.md"] = installed_skill["SKILL.md"].replace(b"](../../../", b"](runtime/")
+    installed_skill.update(runtime_files)
+    if plugin:
+        output = directory / f"{NAME}-plugin-v{version}.zip"
+        files = {f"{NAME}/.claude-plugin/plugin.json": read_bytes(MANIFEST)}
+        files.update({f"{NAME}/skills/{NAME}/{name}": data for name, data in installed_skill.items()})
+    else:
+        output = directory / f"{NAME}-v{version}.zip"
+        files = {f"{NAME}/{name}": data for name, data in installed_skill.items()}
     with TemporaryDirectory(dir=directory) as staging:
         temporary = Path(staging) / output.name
         with ZipFile(temporary, "w") as archive:
-            for path in sorted(files, key=Path.as_posix):
-                member = ZipInfo(f"{NAME}/{path.relative_to(SKILL).as_posix()}")
+            for name in sorted(files):
+                member = ZipInfo(name)
                 member.create_system = 3
                 member.external_attr = 0o100644 << 16
-                archive.writestr(member, files[path], compress_type=ZIP_DEFLATED)
+                archive.writestr(member, files[name], compress_type=ZIP_DEFLATED)
         temporary.replace(output)
     return output
 
@@ -101,20 +112,22 @@ def write_archive(directory, files):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--check", action="store_true", help="Check the runtime and project skill entries")
+    mode.add_argument("--check", action="store_true", help="Check release sources and project skill entries")
     mode.add_argument("--archive", nargs="?", const=ROOT / "dist", type=Path, metavar="DIRECTORY",
                       help="Check and build the skill ZIP (default directory: dist/)")
+    mode.add_argument("--plugin-archive", nargs="?", const=ROOT / "dist", type=Path, metavar="DIRECTORY",
+                      help="Check and build the Claude Code plugin ZIP (default directory: dist/)")
     args = parser.parse_args()
     try:
         skill_files = {SKILL / name: read_bytes(SKILL / name) for name in SKILL_FILES}
-        runtime_files = {SKILL / "runtime" / name: read_bytes(ROOT / name) for name in RUNTIME_SOURCES}
-        archive_files = {**skill_files, **runtime_files}
-        extra = sorted(unexpected_files(archive_files))
+        runtime_files = {f"runtime/{name}": read_bytes(ROOT / name) for name in RUNTIME_SOURCES}
+        extra = sorted(unexpected_files(skill_files))
         if extra:
             raise ValueError(f"Unexpected files in the skill: {', '.join(extra)}")
-        sync_files({**runtime_files, **project_entries(skill_files)}, check=args.check or args.archive is not None)
-        if args.archive is not None:
-            print(write_archive(args.archive, archive_files))
+        destination = args.archive or args.plugin_archive
+        sync_files(project_entries(skill_files), check=args.check or destination is not None)
+        if destination is not None:
+            print(write_archive(destination, skill_files, runtime_files, plugin=args.plugin_archive is not None))
     except (OSError, ValueError) as exc:
         parser.exit(1, f"Skill package failed: {exc}\n")
 

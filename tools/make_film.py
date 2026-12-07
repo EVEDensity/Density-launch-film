@@ -1,4 +1,4 @@
-"""Preflight, render and verify a film from prepared JPEGs."""
+"""Preflight, render and verify a film from prepared JPEGs and MP4s."""
 
 import argparse
 from pathlib import Path
@@ -25,7 +25,7 @@ def make_film(config, media, output, score, *, font_args=()):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", required=True, type=Path, help="Path to the storyboard JSON")
-    parser.add_argument("--media", type=Path, help="Prepared JPEG directory (default: media/ beside the storyboard)")
+    parser.add_argument("--media", type=Path, help="Prepared JPEG and MP4 directory (default: media/ beside the storyboard)")
     parser.add_argument("--output", type=Path, help="MP4 path (default: renders/ beside the storyboard)")
     parser.add_argument("--score", choices=SCORES, default="original")
     for role in FONT_ROLES:
