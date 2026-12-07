@@ -2,8 +2,6 @@
 
 https://github.com/user-attachments/assets/aec73397-6c4a-4fd3-ab59-d05ff1f10844
 
-[下载《2026 年度回顾》· 54 秒 MP4](./docs/demo/2026_year_in_review_blockbuster.mp4?raw=true)
-
 </div>
 
 <h1 align="center">Density Launch Film</h1>
