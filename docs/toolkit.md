@@ -29,7 +29,7 @@ cd Density-video
 uv run --no-project --python 3.12 python tools/package_skill.py --archive
 ```
 
-解压 `density-video-v<版本>.zip` 后得到 `density-video/`，其中有 `SKILL.md`、`runtime/` 和客户端元数据。使用正式版时，请在 Releases 中选择 v3.0.2 或更新版本的同名 ZIP。表中的 `~` 指当前系统用户的主目录。 [Releases](https://github.com/EVEDensity/Density-video/releases) · [首次运行](../DIRECTOR.md#first-run)
+解压 `density-video-v<版本>.zip` 后得到 `density-video/`，其中有 `SKILL.md`、`runtime/` 和客户端元数据。使用正式版时，请在 Releases 中选择 v3.0.3 或更新版本的同名 ZIP。表中的 `~` 指当前系统用户的主目录。 [Releases](https://github.com/EVEDensity/Density-video/releases) · [首次运行](../DIRECTOR.md#first-run)
 
 | 客户端 | 独立安装 |
 | --- | --- |

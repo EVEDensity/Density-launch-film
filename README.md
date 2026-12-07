@@ -20,7 +20,7 @@ Pick a photo montage with a rotating capsule finale or a geometric logo reveal. 
 
 <h2 align="center" id="install">Install</h2>
 
-[Download the v3.0.2 standalone skill](https://github.com/EVEDensity/Density-video/releases/download/v3.0.2/density-video-v3.0.2.zip) · [Client setup and runtime requirements](docs/toolkit.md)
+[Download the v3.0.3 standalone skill](https://github.com/EVEDensity/Density-video/releases/download/v3.0.3/density-video-v3.0.3.zip) · [Client setup and runtime requirements](docs/toolkit.md)
 
 After installation, try “Show me the brand reveal preview with sound. Wait for my approval before rendering the film.”
 
