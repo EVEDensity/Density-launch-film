@@ -5,15 +5,16 @@
   "opening_word": "DENSITY",
   "opening_sub": "Density | AI魔法师",
   "opening_tag": "DENSITY / BROADCAST ARCHIVE",
+  "source_credit": {"author": "Density | AI魔法师", "license": "Reuse and repost with author credit and platform mention; archive 3D modeling by Hi3D.", "license_url": "https://github.com/EVEDensity/Density-List/blob/62c70ba59aab0adebf2537f92b9f30e30b079580/README.zh-CN.md"},
   "media": [
-    {"key": "poolrooms-wide", "source_url": "https://github.com/EVEDensity/Density-List/blob/main/reels/01/video.mp4", "source_second": 6},
-    {"key": "cassette-rack", "source_url": "https://github.com/EVEDensity/Density-List/blob/main/.impeccable/review/desktop.png"},
-    {"key": "test-signal", "source_url": "https://github.com/EVEDensity/Density-List/blob/main/.impeccable/review/screening.png"},
-    {"key": "poolrooms-skylight", "source_url": "https://github.com/EVEDensity/Density-List/blob/main/reels/01/video.mp4", "source_second": 11},
-    {"key": "poolrooms-stairs", "source_url": "https://github.com/EVEDensity/Density-List/blob/main/reels/01/video.mp4", "source_second": 16},
-    {"key": "poolrooms-float", "source_url": "https://github.com/EVEDensity/Density-List/blob/main/reels/01/video.mp4", "source_second": 22},
-    {"key": "poolrooms-dusk", "source_url": "https://github.com/EVEDensity/Density-List/blob/main/reels/01/video.mp4", "source_second": 28},
-    {"key": "archive-bay", "source_url": "https://github.com/EVEDensity/Density-List/blob/main/.impeccable/review/desktop.png"}
+    {"key": "poolrooms-wide", "source_url": "https://github.com/EVEDensity/Density-List/blob/62c70ba59aab0adebf2537f92b9f30e30b079580/reels/01/video.mp4", "source_second": 6},
+    {"key": "cassette-rack", "source_url": "https://github.com/EVEDensity/Density-List/blob/62c70ba59aab0adebf2537f92b9f30e30b079580/.impeccable/review/desktop.png"},
+    {"key": "test-signal", "source_url": "https://github.com/EVEDensity/Density-List/blob/62c70ba59aab0adebf2537f92b9f30e30b079580/.impeccable/review/screening.png"},
+    {"key": "poolrooms-skylight", "source_url": "https://github.com/EVEDensity/Density-List/blob/62c70ba59aab0adebf2537f92b9f30e30b079580/reels/01/video.mp4", "source_second": 11},
+    {"key": "poolrooms-stairs", "source_url": "https://github.com/EVEDensity/Density-List/blob/62c70ba59aab0adebf2537f92b9f30e30b079580/reels/01/video.mp4", "source_second": 16},
+    {"key": "poolrooms-float", "source_url": "https://github.com/EVEDensity/Density-List/blob/62c70ba59aab0adebf2537f92b9f30e30b079580/reels/01/video.mp4", "source_second": 22},
+    {"key": "poolrooms-dusk", "source_url": "https://github.com/EVEDensity/Density-List/blob/62c70ba59aab0adebf2537f92b9f30e30b079580/reels/01/video.mp4", "source_second": 28},
+    {"key": "archive-bay", "source_url": "https://github.com/EVEDensity/Density-List/blob/62c70ba59aab0adebf2537f92b9f30e30b079580/.impeccable/review/desktop.png"}
   ],
   "slams": [
     {"text": "ONE TAPE.", "sub": "一盘磁带。", "dark": true, "flash_media_index": 1},

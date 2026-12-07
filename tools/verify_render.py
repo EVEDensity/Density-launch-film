@@ -8,6 +8,10 @@ import math
 from pathlib import Path
 import subprocess
 import tempfile
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core/render"))
+from storyboard import check_format, media_keys
 
 
 WIDTH, HEIGHT, FPS = 1280, 720, 30
@@ -29,21 +33,9 @@ def read_storyboard(config: Path) -> tuple[int, float, list[str]]:
     data = json.loads(config.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         raise ValueError("The storyboard must be a JSON object.")
-    duration = float(data.get("duration_sec", 60.0))
-    bpm = float(data.get("bpm", 128.0))
-    if not math.isfinite(duration) or duration < 1 / FPS or not math.isfinite(bpm) or bpm <= 0:
-        raise ValueError("Use a finite duration of at least one frame and a finite, positive BPM.")
-    media = data.get("media")
-    if not isinstance(media, list) or not media:
-        raise ValueError("The storyboard needs a non-empty media list.")
-
-    filenames = []
-    for item in media:
-        key = item.get("key") if isinstance(item, dict) else None
-        if not isinstance(key, str) or not key.strip() or any(char in key for char in "/\\:"):
-            raise ValueError("Each media item needs a non-empty filename key without path separators or colons.")
-        filenames.append(f"{key}.jpg")
-    return int(FPS * duration), bpm, filenames
+    check_format(data)
+    keys = media_keys(data.get("media"))
+    return 60 * FPS, 128, [f"{key}.jpg" for key in keys]
 
 
 def export_frames(video: Path, stream_index: int, frame_count: int, bpm: float, directory: Path) -> list[dict]:

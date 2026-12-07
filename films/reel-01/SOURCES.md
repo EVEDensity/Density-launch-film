@@ -6,7 +6,7 @@
 
 ## 本地复现
 
-按下表从原片和桌面截图准备九张 JPEG。此前独立 Agent 的素材可直接从本地 `films/density-launch/renders/agent-demo/media/` 使用。重新取帧时，可把素材放在本片的 `renders/source-media/`。分镜的片尾按 `media` 顺序循环，128 BPM 时约每 0.72 秒换图。[分镜](launch-film.json) · [Skill 渲染命令](../../DIRECTOR.md#render)
+使用本片随附的[九张原裁切 JPEG](media/)即可复现。需要重新取帧时，可用素材工具读取分镜中的固定来源和时间码，输出到新的本地目录；原始帧和截图的构图可能与手工裁切有差别。分镜的片尾按 `media` 顺序循环，128 BPM 时约每 0.72 秒换图。[分镜](launch-film.json) · [Skill 渲染命令](../../DIRECTOR.md#render)
 
 ## 素材映射
 

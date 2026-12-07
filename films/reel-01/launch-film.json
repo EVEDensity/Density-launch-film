@@ -5,16 +5,17 @@
   "opening_word": "REEL 01",
   "opening_sub": "无尽泳池 · Density | AI魔法师",
   "opening_tag": "BROADCAST ARCHIVE  /  INFINITE POOLROOMS",
+  "source_credit": {"author": "Density | AI魔法师", "license": "Reuse and repost with author credit and platform mention; archive 3D modeling by Hi3D.", "license_url": "https://github.com/EVEDensity/Density-List/blob/62c70ba59aab0adebf2537f92b9f30e30b079580/README.zh-CN.md"},
   "media": [
-    {"key": "01-return-wide"},
-    {"key": "02-light-well"},
-    {"key": "03-waterline"},
-    {"key": "04-tape-rack"},
-    {"key": "05-tiled-steps"},
-    {"key": "06-ring-detail"},
-    {"key": "07-light-fades"},
-    {"key": "08-water-caustics"},
-    {"key": "09-first-frame"}
+    {"key": "01-return-wide", "source_url": "https://github.com/EVEDensity/Density-List/blob/62c70ba59aab0adebf2537f92b9f30e30b079580/reels/01/video.mp4", "source_second": 24.4},
+    {"key": "02-light-well", "source_url": "https://github.com/EVEDensity/Density-List/blob/62c70ba59aab0adebf2537f92b9f30e30b079580/reels/01/video.mp4", "source_second": 12.5},
+    {"key": "03-waterline", "source_url": "https://github.com/EVEDensity/Density-List/blob/62c70ba59aab0adebf2537f92b9f30e30b079580/reels/01/video.mp4", "source_second": 7.8},
+    {"key": "04-tape-rack", "source_url": "https://github.com/EVEDensity/Density-List/blob/62c70ba59aab0adebf2537f92b9f30e30b079580/.impeccable/review/desktop.png"},
+    {"key": "05-tiled-steps", "source_url": "https://github.com/EVEDensity/Density-List/blob/62c70ba59aab0adebf2537f92b9f30e30b079580/reels/01/video.mp4", "source_second": 14.6},
+    {"key": "06-ring-detail", "source_url": "https://github.com/EVEDensity/Density-List/blob/62c70ba59aab0adebf2537f92b9f30e30b079580/reels/01/video.mp4", "source_second": 20.4},
+    {"key": "07-light-fades", "source_url": "https://github.com/EVEDensity/Density-List/blob/62c70ba59aab0adebf2537f92b9f30e30b079580/reels/01/video.mp4", "source_second": 29.4},
+    {"key": "08-water-caustics", "source_url": "https://github.com/EVEDensity/Density-List/blob/62c70ba59aab0adebf2537f92b9f30e30b079580/reels/01/video.mp4", "source_second": 16.5},
+    {"key": "09-first-frame", "source_url": "https://github.com/EVEDensity/Density-List/blob/62c70ba59aab0adebf2537f92b9f30e30b079580/reels/01/video.mp4", "source_second": 0.4}
   ],
   "slams": [
     {"text": "SELECT.", "sub": "选一盘磁带。", "dark": true, "flash_media_index": 3},

@@ -1,99 +1,134 @@
 #!/usr/bin/env python3
-"""Fetch high-resolution public landscape imagery from NASA Images API & Wikimedia Commons."""
+"""Prepare storyboard JPEGs and their credits in a fresh directory."""
 
 import argparse
+from html import unescape
 import json
-import os
-import time
-import urllib.parse
-import urllib.request
+import math
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from urllib.parse import urlencode, urlsplit
+from urllib.request import Request, urlopen
 
-UA = "BlockbusterPromoSkill/1.0 (+https://github.com/)"
+from PIL import Image, ImageOps
 
-
-def fetch_json(url: str) -> dict:
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=12) as resp:
-        return json.loads(resp.read().decode("utf-8"))
-
-
-def download_file(url: str, dest: str) -> int:
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=20) as resp:
-        data = resp.read()
-    with open(dest, "wb") as f:
-        f.write(data)
-    return len(data)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core/render"))
+from storyboard import media_keys
 
 
-def search_nasa(query: str) -> str | None:
-    url = "https://images-api.nasa.gov/search?" + urllib.parse.urlencode(
-        {"q": query, "media_type": "image"}
-    )
-    data = fetch_json(url)
-    for item in data.get("collection", {}).get("items", [])[:8]:
-        for link in item.get("links", []):
-            if link.get("render") == "image" and link.get("href"):
-                return link["href"]
-    return None
+UA = "DensityLaunchFilm/1.1 (https://github.com/EVEDensity/Density-launch-film; https://github.com/EVEDensity)"
 
 
-def search_wikimedia(query: str) -> str | None:
-    url = "https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode(
-        {
-            "action": "query",
-            "generator": "search",
-            "gsrsearch": query + " filetype:bitmap",
-            "gsrnamespace": "6",
-            "gsrlimit": "6",
-            "prop": "imageinfo",
-            "iiprop": "url|size|mime",
-            "iiurlwidth": "1280",
-            "format": "json",
-        }
-    )
-    data = fetch_json(url)
-    for page in data.get("query", {}).get("pages", {}).values():
-        ii = page.get("imageinfo", [{}])[0]
-        img_url = ii.get("thumburl") or ii.get("url")
-        if (
-            img_url
-            and "jpeg" in ii.get("mime", "")
-            and ii.get("width", 0) >= 800
-            and ii.get("width", 0) > ii.get("height", 0)
-        ):
-            return img_url
-    return None
+def request(url):
+    if urlsplit(url).scheme != "https":
+        raise ValueError(f"Expected an HTTPS source: {url}")
+    return urlopen(Request(url, headers={"User-Agent": UA}), timeout=45)
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Fetch media assets defined in a storyboard JSON.")
-    parser.add_argument("--config", required=True, help="Path to storyboard JSON config")
-    parser.add_argument("--out", required=True, help="Output directory for downloaded images")
+def commons_candidate(query):
+    params = {"action": "query", "generator": "search", "gsrsearch": query + " filetype:bitmap",
+              "gsrnamespace": 6, "gsrlimit": 12, "prop": "imageinfo", "format": "json",
+              "iiprop": "url|size|mime|extmetadata", "iiurlwidth": 1280}
+    with request("https://commons.wikimedia.org/w/api.php?" + urlencode(params)) as response:
+        data = json.load(response)
+    if "error" in data:
+        raise ValueError(f"Commons API: {data['error']}")
+    pages = sorted(data.get("query", {}).get("pages", {}).values(), key=lambda p: p.get("index", 0))
+    for page in pages:
+        info = next(iter(page.get("imageinfo", [])), {})
+        meta = info.get("extmetadata", {})
+        def field(name):
+            return unescape(re.sub(r"<[^>]*>", "", meta.get(name, {}).get("value", ""))).strip()
+        licence = field("LicenseShortName")
+        terms = field("LicenseUrl")
+        # Require machine-readable terms for licenses permitting adaptations.
+        match = re.fullmatch(r"https?://creativecommons\.org/(licenses/(by|by-sa)/(\d\.\d)|publicdomain/(zero|mark)/1\.0)/?", terms)
+        if not match or not licence or not field("Artist") or not info.get("descriptionurl"):
+            continue
+        if info.get("mime") != "image/jpeg" or info.get("width", 0) < 800 or info["width"] <= info.get("height", 0):
+            continue
+        return {"source_url": info.get("thumburl") or info["url"], "source_page": info["descriptionurl"],
+                "title": page["title"], "author": field("Artist"), "attribution": field("Attribution") or field("Artist"),
+                "license": licence, "license_url": terms}
+    raise ValueError(f"No credited CC BY, CC BY-SA, CC0 or public-domain landscape JPEG for {query!r}.")
+
+
+def asset_record(item, default_credit):
+    if "source_url" in item:
+        credit = {**default_credit, **item.get("credit", {})}
+        for field in ("author", "license", "license_url"):
+            if not credit.get(field):
+                raise ValueError(f"{item['key']}: add verified credit.{field} for direct sources")
+        return {**credit, "source_url": item["source_url"], "source_page": item["source_url"]}
+    if item.get("source") != "wiki" or not item.get("query"):
+        raise ValueError(f"{item['key']}: supply a Commons query (source=wiki), or a credited source_url. "
+                         "For NASA use a specific source file with its checked item rights.")
+    return commons_candidate(item["query"])
+
+
+def download_url(url):
+    parts = urlsplit(url)
+    if parts.hostname == "github.com":
+        match = re.fullmatch(r"/([^/]+/[^/]+)/blob/(.+)", parts.path)
+        if match:
+            return f"https://raw.githubusercontent.com/{match[1]}/{match[2]}"
+    return url
+
+
+def prepare(cfg, out):
+    media_keys(cfg.get("media"))
+    if out.exists() and (not out.is_dir() or any(out.iterdir())):
+        raise ValueError(f"Use a new or empty output directory: {out}")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out.parent) as temp:
+        staging = Path(temp) / "media"
+        staging.mkdir()
+        cache, records = {}, []
+        for item in cfg["media"]:
+            key = item["key"]
+            record = asset_record(item, cfg.get("source_credit", {}))
+            url = download_url(record["source_url"])
+            if url not in cache:
+                source = Path(temp) / f"source-{len(cache)}"
+                with request(url) as response, source.open("wb") as f:
+                    shutil.copyfileobj(response, f)
+                cache[url] = source
+            source = cache[url]
+            destination = staging / f"{key}.jpg"
+            if "source_second" in item:
+                second = float(item["source_second"])
+                if not math.isfinite(second) or second < 0:
+                    raise ValueError(f"{key}: invalid source_second")
+                subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-ss", str(second), "-f", "mov",
+                                "-protocol_whitelist", "file", "-i", str(source), "-frames:v", "1",
+                                "-q:v", "2", "-update", "1", str(destination)], check=True)
+                record["source_second"] = second
+            else:
+                with Image.open(source) as im:
+                    ImageOps.exif_transpose(im).convert("RGB").save(destination, quality=94)
+            with Image.open(destination) as image:
+                image.verify()
+            records.append({"file": destination.name, **record})
+        (staging / "credits.json").write_text(json.dumps(records, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        if out.exists():
+            out.rmdir()  # Only an empty destination can be replaced.
+        staging.rename(out)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", required=True, type=Path)
+    parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
-
-    with open(args.config, "r", encoding="utf-8") as f:
-        cfg = json.load(f)
-
-    os.makedirs(args.out, exist_ok=True)
-    for item in cfg.get("media", []):
-        key = item["key"]
-        source = item.get("source", "nasa")
-        query = item["query"]
-        dest = os.path.join(args.out, f"{key}.jpg")
-        try:
-            if source == "wiki":
-                time.sleep(1.5)
-                url = search_wikimedia(query) or search_nasa(query)
-            else:
-                url = search_nasa(query) or search_wikimedia(query)
-            if url:
-                size = download_file(url, dest)
-                print(f"[OK] {key}: {size:,} bytes")
-            else:
-                print(f"[MISS] {key}: no image found for '{query}'")
-        except Exception as exc:
-            print(f"[ERR] {key}: {exc}")
+    try:
+        prepare(json.loads(args.config.read_text(encoding="utf-8")), args.out)
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+        parser.exit(1, f"Media preparation failed: {exc}\n")
+    print(f"Prepared JPEGs and credits.json in {args.out}")
 
 
 if __name__ == "__main__":

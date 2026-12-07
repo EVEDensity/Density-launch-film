@@ -1,63 +1,44 @@
-# Blockbuster Promo Video production
+# Density production workflow
 
-Keep the storyboard, source media, and generated files with the selected film. For a new film in this repository, use `films/<slug>/launch-film.json`, `films/<slug>/media/`, and `films/<slug>/renders/`. For a film outside this checkout, supply its absolute paths to the same library tools.
+The supported preset is one 128-beat film: 60 seconds, 128 BPM, 1280×720 landscape, 30 fps and stereo audio. The renderer checks declared `duration_sec`, `bpm`, `width`, `height` and `fps` before encoding. Different runtimes, vertical layouts and 1080p need a separately authored preset. Both scores follow the same five-act timeline.
 
-## Prepare the storyboard and media
+## Storyboard
 
-Start from the [example storyboard](styles/blockbuster-promo-video/templates/example_spacex_config.json). The [style reference](styles/blockbuster-promo-video/STYLE.md) explains how the fields appear on screen.
+Copy [study.json](styles/blockbuster-promo-video/templates/study.json) into a film workspace. Its [two abstract JPEGs](styles/blockbuster-promo-video/templates/media/) form a complete offline example. Follow the [style guide](styles/blockbuster-promo-video/STYLE.md) for timing. Edit the opening word, cards, chapters, accent and sign-off together. Media keys are unique filename stems. Each chapter’s `media_index` counts from zero. Omit `outro.media_index` for the cycling capsule, or set it to hold a specific photo. Check factual claims against their sources.
 
-| Fields | How the renderer uses them |
-| --- | --- |
-| `bpm`, `duration_sec`, `accent_rgb` | Tempo, output length, and the accent RGB triplet. The original uses 128 BPM and 60 seconds. |
-| `opening_word`, `opening_sub`, `opening_tag` | Masked display word, subtitle, and small opening label. |
-| `media[].key` | Local filename stem. For `"key": "archive"`, place `archive.jpg` in the media directory. The list order drives the opening and montage. |
-| `slams[]` | One or more title cards with `text`, optional `sub`, `dark`, and `flash_media_index`. |
-| `chapters[]` | One or more chapters with `media_index`, `title_en`, `title_zh`, and `path`, plus optional `telemetry` and `badge`. `path` is a displayed label. |
-| `climax_stamps[]` | Short text strings cycled during the accelerating montage. If supplied, use at least one. |
-| `outro` | `headline`, `brand`, and `path` for the sign-off. Omit `media_index` for the montage ending. Set it when the brief calls for a single image in the capsule. |
+## Prepare media
 
-Media indices start at zero. Keep an index within the media list to make the storyboard's choice unambiguous. Use the film's local JPEGs when they are available. For a storyboard with `media[].source` and `media[].query`, the bundled [`fetch_media.py`](tools/fetch_media.py) accepts `--config` and `--out` to fetch candidate images. Check that the selected images match the captions and that their sources permit the intended use.
+Use one decodable `<key>.jpg` per media entry. To inspect alternative imagery, run the following from the library root and choose a new or empty destination:
+
+```sh
+uv run --no-project --python 3.12 --with-requirements requirements.txt python tools/fetch_media.py --config styles/blockbuster-promo-video/templates/study.json --out candidate-media
+```
+
+- `source: "wiki"` and `query` search Commons for a credited landscape JPEG with machine-readable CC BY, CC BY-SA, CC0 or public-domain mark terms. The results can change. Review the source page, subject, credit and applicable terms before including the image.
+- With a verified HTTPS `source_url`, supply `credit.author`, `credit.license` and `credit.license_url` on the item, or common defaults in the storyboard’s `source_credit`. For NASA or another collection, check the specific file’s credit and terms. A collection name alone cannot establish reuse rights.
+- Add `source_second` to extract a frame from a direct MP4. GitHub blob links are resolved to raw content. A source reused by several entries downloads once. Extracted frames retain the upstream framing; use a film’s included JPEGs to match its exact crops and grading.
+- Success produces JPEGs and `credits.json` together. Include the required credits and terms when distributing an adaptation. A failed lookup or decode exits with an error and leaves the destination untouched.
 
 ## Render
 
-Use Python 3.10 or later, NumPy, Pillow 9.1 or later, and FFmpeg on `PATH`. The renderer looks up system display, monospace, and CJK fonts. Provide a supported CJK font for Chinese captions.
+Install Python 3.10+ and FFmpeg with libx264, AAC and ffprobe. Commands below use uv and the supplied requirements file. Alternatively, install `python -m pip install -r requirements.txt` in a virtual environment and run the same scripts with its Python interpreter. On Linux use DejaVu and Noto CJK (e.g. Debian/Ubuntu packages `fonts-dejavu-core` and `fonts-noto-cjk`). Windows and macOS use installed system fonts. Override any role with `--font-display` (also `--font`), `--font-mono` or `--font-cjk` plus the path to a TTF, OTF or TTC. Each selected font must contain the characters drawn with it.
 
-The example uses PowerShell. Set the two roots to the actual library checkout and film directories before running it. The roots can live outside each other, and the command can run from any working directory.
+Run from the library root, or the installed Skill’s `runtime/` directory. Use an absolute `--output` inside your film workspace when running from the installed Skill:
 
-```powershell
-$libraryRoot = 'C:/path/to/Density-launch-film'
-$filmRoot = 'C:/path/to/films/my-launch'
-$storyboard = Join-Path $filmRoot 'launch-film.json'
-$mediaDir = Join-Path $filmRoot 'media'
-$renders = Join-Path $filmRoot 'renders'
-$video = Join-Path $renders 'launch-v01.mp4'
-New-Item -ItemType Directory -Force -Path $renders | Out-Null
-
-uv run --no-project --python 3.12 --with numpy --with 'pillow>=9.1' python (Join-Path $libraryRoot 'core/render/render_blockbuster.py') --config $storyboard --media $mediaDir --output $video
+```sh
+uv run --no-project --python 3.12 --with-requirements requirements.txt python core/render/render_blockbuster.py --config styles/blockbuster-promo-video/templates/study.json --media styles/blockbuster-promo-video/templates/media --output /path/to/my-film/renders/study.mp4
 ```
 
-Choose a fresh filename for a new iteration. The renderer's FFmpeg command overwrites an existing file at `--output`.
+The renderer creates the output directory. Missing or invalid inputs stop the render. A successful rerender replaces the specified output.
 
 ### Choose a score
 
-| Option | Soundtrack |
-| --- | --- |
-| Omit `--score`, or pass `--score original` | The original 128 BPM trailer score with kick, arpeggio, accelerating snare roll, and sustained chord at the reveal. |
-| `--score archive` | The Reel 01 alternate score with synthesized tape clicks and a four-note motif. Percussion varies between chapters, the break lands before the reveal, and the motif returns in the finale. The renderer aligns the title and chapter cues to the storyboard's beat grid and applies loudness normalization to this score. |
-
-To compare the soundtracks, use the same storyboard and media for both renders and give the Archive render a separate filename.
-
-```powershell
-$archiveVideo = Join-Path $renders 'launch-v01-archive.mp4'
-uv run --no-project --python 3.12 --with numpy --with 'pillow>=9.1' python (Join-Path $libraryRoot 'core/render/render_blockbuster.py') --config $storyboard --media $mediaDir --score archive --output $archiveVideo
-```
+The default `original` arrangement has a kick, arpeggio and snare build. Pass `--score archive` for tape clicks and the four-note Reel 01 theme. Use a distinct output path for the alternate mix.
 
 ## Verify
 
-Use the same path variables from above and set `$video` to the existing export. The verifier requires Python 3.10 or later and `ffprobe` on `PATH`. Frame export also requires `ffmpeg`. The verifier uses the Python standard library.
-
-```powershell
-uv run --no-project --python 3.12 python (Join-Path $libraryRoot 'tools/verify_render.py') --config $storyboard --media $mediaDir --video $video --frames-dir (Join-Path $renders 'review-v01')
+```sh
+uv run --no-project --python 3.12 --with-requirements requirements.txt python tools/verify_render.py --config styles/blockbuster-promo-video/templates/study.json --media styles/blockbuster-promo-video/templates/media --video /path/to/my-film/renders/study.mp4 --frames-dir /path/to/my-film/renders/review
 ```
 
-The JSON report goes to stdout. It checks that storyboard JPEGs are present and non-empty, the video is 1280 × 720 at 30 fps, the duration matches the storyboard within one frame, and the MP4 has stereo audio. Expect exit code `0` for a pass and `1` for a failed check. With `--frames-dir`, the script exports one midpoint JPEG for each act present after the checks pass. Repeat exports for the same video name refresh those JPEGs. For a montage ending, also watch the capsule after the title appears and confirm that distinct images keep rotating through the final seconds. The midpoint JPEG alone captures only one image from that sequence.
+A successful JSON report includes the duration, frame rate, dimensions and stereo channel count. Exit code 1 indicates a failed check. The optional frame directory receives one sample per act. For a cycling capsule, also watch the final seconds after the headline settles.

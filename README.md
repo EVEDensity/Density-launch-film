@@ -1,12 +1,12 @@
 # Density Launch Film
 
-用图片、JSON 分镜和程序合成配乐制作 Density 发布片。仓库自带 60 秒、128 BPM 的原版分镜和素材，可以直接复现。先看[风格与样片目录](styleboard/README.md)，或让 Agent 从 [SKILL.md](plugin/skills/blockbuster-promo-video/SKILL.md) 开始。
+用图片、JSON 分镜和程序合成配乐制作 Density 发布片。支持固定五幕、60 秒、128 BPM、1280×720 横屏、30 fps。克隆后即可使用 [Density 原版的 8 张源图](films/density-launch/media/)和 [Reel 01 的 9 张源图](films/reel-01/media/)。先看[风格与样片目录](styleboard/README.md)，或让 Agent 从 [SKILL.md](plugin/skills/blockbuster-promo-video/SKILL.md) 开始。
 
 ## 仓库地图
 
 | 位置 | 用途 |
 | --- | --- |
-| [plugin/](plugin/) · [.claude-plugin/](.claude-plugin/) | Agent Skill 入口、项目定位脚本和 Claude Code 插件清单 |
+| [plugin/](plugin/) · [.claude-plugin/](.claude-plugin/) | 可单独安装的 Skill、完整运行工具和 Claude Code 插件清单 |
 | [core/render/](core/render/) | Python 渲染器和可选 Archive 配乐合成器 |
 | [styles/](styles/) | 每种风格的画面规则、节拍表和分镜模板 |
 | [styleboard/](styleboard/) | 按风格查看已有影片、素材和分镜 |
@@ -21,12 +21,11 @@
 
 ## 复现并验片
 
-从仓库根目录运行，需要 uv、FFmpeg（含 ffprobe）及系统中可用的中文字体。输出使用独立文件名。
+从仓库根目录运行。需要 uv、FFmpeg（含 ffprobe、libx264 和 AAC）及能显示分镜字幕的字体。Python 依赖由 requirements.txt 安装。可用 --font-display、--font-mono 和 --font-cjk 指定字体文件。[系统字体与依赖说明](DIRECTOR.md#render)
 
 ```powershell
-New-Item -ItemType Directory -Force -Path films/density-launch/renders | Out-Null
-uv run --no-project --python 3.12 --with numpy --with 'pillow>=9.1' python core/render/render_blockbuster.py --config films/density-launch/launch-film.json --media films/density-launch/media --output films/density-launch/renders/Density-Launch-Teaser-rerender.mp4
-uv run --no-project --python 3.12 python tools/verify_render.py --config films/density-launch/launch-film.json --media films/density-launch/media --video films/density-launch/renders/Density-Launch-Teaser-rerender.mp4 --frames-dir films/density-launch/renders/review-rerender
+uv run --no-project --python 3.12 --with-requirements requirements.txt python core/render/render_blockbuster.py --config films/density-launch/launch-film.json --media films/density-launch/media --output films/density-launch/renders/Density-Launch-Teaser-rerender.mp4
+uv run --no-project --python 3.12 --with-requirements requirements.txt python tools/verify_render.py --config films/density-launch/launch-film.json --media films/density-launch/media --video films/density-launch/renders/Density-Launch-Teaser-rerender.mp4 --frames-dir films/density-launch/renders/review-rerender
 ```
 
 省略 `--score` 时使用原配乐。对比 Archive 配乐时加上 `--score archive`，并指定另一个输出文件名。[配乐选项](DIRECTOR.md#choose-a-score)

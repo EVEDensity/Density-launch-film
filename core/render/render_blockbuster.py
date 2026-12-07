@@ -2,18 +2,23 @@
 """
 JSON-driven 128 BPM Blockbuster Promo Video Renderer (Python + Pillow + NumPy + FFmpeg).
 Usage:
-  python3 core/render/render_blockbuster.py --config styles/blockbuster-promo-video/templates/example_spacex_config.json --media ./media --output out.mp4
+  python3 core/render/render_blockbuster.py --config styles/blockbuster-promo-video/templates/study.json --media ./media --output out.mp4
 """
 
 import argparse
+from contextlib import ExitStack
 import json
 import math
 import os
+from pathlib import Path
 import subprocess
 import tempfile
 import wave
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
+
+from fonts import storyboard_fonts
+from storyboard import check_format, media_keys
 
 W, H = 1280, 720
 FPS = 30
@@ -23,15 +28,6 @@ IVORY = (244, 243, 238)
 OBSIDIAN = (9, 11, 14)
 MUTED = (112, 110, 104)
 WHITE = (255, 255, 255)
-
-
-def find_font(candidates: list[str], fallback: str | None = None) -> str:
-    for p in candidates:
-        if p and os.path.exists(p):
-            return p
-    if fallback and os.path.exists(fallback):
-        return fallback
-    raise FileNotFoundError(f"No valid font found among: {candidates}")
 
 
 FONT_CACHE: dict[tuple[str, int], ImageFont.FreeTypeFont] = {}
@@ -72,11 +68,10 @@ def load_and_grade_photos(media_dir: str, media_items: list[dict]) -> list[Image
     photos = []
     for item in media_items:
         p = os.path.join(media_dir, f"{item['key']}.jpg")
-        if not os.path.exists(p):
-            # Graceful dark obsidian fallback if a single asset is missing
-            photos.append(Image.new("RGB", (CANVAS_W, CANVAS_H), (14, 22, 30)))
-            continue
-        im = Image.open(p).convert("RGB")
+        with Image.open(p) as source:
+            if source.format != "JPEG":
+                raise ValueError(f"Expected a JPEG image: {p}")
+            im = source.convert("RGB")
         iw, ih = im.size
         tr, cr = CANVAS_W / CANVAS_H, iw / ih
         if cr > tr:
@@ -258,11 +253,15 @@ def main() -> None:
     parser.add_argument("--output", required=True, help="Output MP4 file path")
     parser.add_argument("--score", choices=("original", "archive"), default="original",
                         help="Soundtrack preset (default: original)")
+    parser.add_argument("--font-display", "--font", help="Display font file for mask and titles")
+    parser.add_argument("--font-mono", help="Monospace font file for technical labels")
+    parser.add_argument("--font-cjk", help="Font file covering the storyboard captions")
     args = parser.parse_args()
 
     with open(args.config, "r", encoding="utf-8") as f:
         cfg = json.load(f)
 
+    check_format(cfg)
     bpm = float(cfg.get("bpm", 128.0))
     duration = float(cfg.get("duration_sec", 60.0))
     beat_sec = 60.0 / bpm
@@ -270,33 +269,22 @@ def main() -> None:
     accent = tuple(cfg.get("accent_rgb", [255, 107, 43]))
     amber = (245, 194, 92)
 
-    windows_fonts = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")
-    f_black = find_font([
-        "/usr/share/fonts/opentype/inter/InterDisplay-Black.otf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-        os.path.join(windows_fonts, "ariblk.ttf"),
-        os.path.join(windows_fonts, "arialbd.ttf"),
-    ])
-    f_mono = find_font([
-        "/usr/share/fonts/truetype/noto/NotoSansMono-Regular.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
-        os.path.join(windows_fonts, "consola.ttf"),
-    ], f_black)
-    f_cjk = find_font([
-        "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
-        "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
-        os.path.join(windows_fonts, "msyhbd.ttc"),
-        os.path.join(windows_fonts, "simhei.ttf"),
-    ], f_black)
-
+    keys = media_keys(cfg.get("media"))
+    missing = [str(Path(args.media) / f"{key}.jpg") for key in keys
+               if not (Path(args.media) / f"{key}.jpg").is_file()]
+    if missing:
+        raise ValueError("Missing storyboard JPEGs: " + ", ".join(missing))
     photos = load_and_grade_photos(args.media, cfg["media"])
+    f_black, f_mono, f_cjk = storyboard_fonts(cfg, args)
     scrim = build_scrim()
     chapters = cfg["chapters"]
     stamps = cfg.get("climax_stamps", ["2026"])
     outro = cfg["outro"]
     outro_media_index = outro.get("media_index")
 
-    with tempfile.TemporaryDirectory() as tmpdir:
+    output = Path(args.output).resolve()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent) as tmpdir, ExitStack() as cleanup:
         wav_path = os.path.join(tmpdir, "score.wav")
         audio_options = []
         if args.score == "archive":
@@ -314,9 +302,9 @@ def main() -> None:
             "-i", "-", "-i", wav_path,
             "-c:v", "libx264", "-preset", "fast", "-crf", "19", "-pix_fmt", "yuv420p",
             *audio_options, "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest",
-            args.output,
+            os.path.join(tmpdir, "export.mp4"),
         ]
-        proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+        proc = cleanup.enter_context(subprocess.Popen(cmd, stdin=subprocess.PIPE))
 
         for f in range(total_frames):
             beat = (f / FPS) / beat_sec
@@ -449,8 +437,12 @@ def main() -> None:
         proc.stdin.close()
         if proc.wait() != 0:
             raise RuntimeError("ffmpeg encoding failed")
+        os.replace(os.path.join(tmpdir, "export.mp4"), output)
         print(f"[DONE] Rendered {args.output}")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise SystemExit(f"Render failed: {exc}") from exc
