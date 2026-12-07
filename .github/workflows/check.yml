@@ -108,5 +108,7 @@ jobs:
             echo 'The tag must match the version in plugin/.claude-plugin/plugin.json.' >&2
             exit 1
           fi
-          gh release create "$GITHUB_REF_NAME" "$archive" --repo "$GITHUB_REPOSITORY" \
+          install_archive="$RUNNER_TEMP/density-release/density-launch-film.zip"
+          cp "$archive" "$install_archive"
+          gh release create "$GITHUB_REF_NAME" "$archive" "$install_archive" --repo "$GITHUB_REPOSITORY" \
             --verify-tag --generate-notes --title "Density Launch Film $GITHUB_REF_NAME"

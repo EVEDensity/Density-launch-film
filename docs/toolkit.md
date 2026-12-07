@@ -4,7 +4,7 @@
 
 ### 一条命令安装
 
-在目标项目目录运行 [README 的安装命令](../README.md#安装-skill)。命令使用 Node.js 自带的 `npx` 下载 Release ZIP 并复制完整运行时。Codex 使用默认示例中的 `--agent codex`。其他客户端用下表里的参数。
+在目标项目目录运行 [README 的安装命令](../README.md#安装-skill)。命令使用 Node.js 自带的 `npx` 下载最新正式版的 Release ZIP 并复制完整运行时。Codex 使用默认示例中的 `--agent codex`。其他客户端用下表里的参数。
 
 | 客户端 | 参数 |
 | --- | --- |
@@ -65,8 +65,8 @@ claude plugin install density-launch-film@density-film
 
 1. 从仓库根目录执行 `python tools/package_skill.py`，将更新后的运行时和项目入口一并提交。
 2. 执行 `python tools/package_skill.py --check`，并用装好 `requirements.txt` 的 Python 执行 `python -m unittest discover -s tests -v`。
-3. 发布时更新 `plugin/.claude-plugin/plugin.json` 的版本和 README 安装命令中的 ZIP 地址，再执行 `python tools/package_skill.py --archive`。可在 `--archive` 后指定其他输出目录。ZIP 默认写入 `dist/`。
-4. 在包含该版本的提交上推送对应的 `v<版本>` 标签。三平台均通过后，工作流会把已验收的 ZIP 附到 GitHub Release。标签必须与 ZIP 的版本一致。
+3. 发布时更新 `plugin/.claude-plugin/plugin.json` 的版本，再执行 `python tools/package_skill.py --archive`。可在 `--archive` 后指定其他输出目录。ZIP 默认写入 `dist/`。
+4. 在包含该版本的提交上推送对应的 `v<版本>` 标签。三平台均通过后，工作流会在 GitHub Release 附上两个内容相同的 ZIP。带版本号的文件用于固定版本，`density-launch-film.zip` 供 README 的最新版本命令下载。标签必须与带版本号的 ZIP 一致。
 
 GitHub Actions 构建一份 ZIP，并在 Windows、macOS、Linux runner 上把它解压到仓库外，用内置 JPEG 渲染并验片。Linux 额外预检一份中文分镜。 [检查工作流](../.github/workflows/check.yml)
 
