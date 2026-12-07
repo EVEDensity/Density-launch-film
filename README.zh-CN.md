@@ -10,35 +10,23 @@ https://github.com/user-attachments/assets/edd64154-875a-46ec-8604-bb37e52c9020
 
 <p align="center">⭐ 如果你喜欢 Density Launch Film，欢迎在 GitHub 点个 Star，让更多人发现这个项目。</p>
 
-[![年度回顾演示片的五幕关键帧，依次展示字母遮罩、撞击词、遥测章节、频闪剪辑和胶囊窗](docs/demo/five-act-preview.jpg)](https://github.com/EVEDensity/Density-launch-film/releases/download/v2.1.0/2026_year_in_review_blockbuster.mp4)
+![年度回顾演示片的五幕关键帧，依次展示字母遮罩、撞击词、遥测章节、频闪剪辑和胶囊窗](docs/demo/five-act-preview.jpg)
 
-字母遮罩 → 撞击词 → 遥测章节 → 频闪剪辑 → 胶囊窗。[下载 2026 年度回顾演示](https://github.com/EVEDensity/Density-launch-film/releases/download/v2.1.0/2026_year_in_review_blockbuster.mp4)
+<p align="center">字母遮罩 → 撞击词 → 遥测章节 → 频闪剪辑 → 胶囊窗。</p>
 
-## 安装 Skill
+<h2 align="center" id="安装-skill">安装 Skill</h2>
 
-安装 Node.js 22.20 或更高版本后，在目标项目目录执行对应的一行命令。
-
-**Claude Code**
+安装 Node.js 22.20 或更高版本后，在目标项目目录运行这一条命令，即可为 Claude Code、Cursor 和 Codex 安装技能。
 
 ```sh
-npx -y skills add https://github.com/EVEDensity/Density-launch-film/releases/latest/download/density-launch-film.zip -a claude-code -y --copy
+npx -y skills add https://github.com/EVEDensity/Density-launch-film/releases/latest/download/density-launch-film.zip -a claude-code cursor codex -y --copy
 ```
 
-**Cursor**
-
-```sh
-npx -y skills add https://github.com/EVEDensity/Density-launch-film/releases/latest/download/density-launch-film.zip -a cursor -y --copy
-```
-
-**Codex**
-
-```sh
-npx -y skills add https://github.com/EVEDensity/Density-launch-film/releases/latest/download/density-launch-film.zip -a codex -y --copy
-```
+只安装到一个客户端时，在 `-a` 后保留对应名称即可。
 
 打开新会话后，可以说「用 Density Launch Film 渲染内置的 15 秒样片，验片后给我 MP4」。重跑安装命令即可升级。WorkBuddy 桌面版可直接导入 ZIP。[下载 Skill ZIP](https://github.com/EVEDensity/Density-launch-film/releases/latest/download/density-launch-film.zip) · [各客户端安装方式](docs/toolkit.md#安装-skill)
 
-## 渲染内置样片
+<h2 align="center" id="渲染内置样片">渲染内置样片</h2>
 
 安装 uv 和带有 ffprobe、libx264、AAC 的 FFmpeg，然后在仓库根目录执行。独立安装后，在 Skill 的 `runtime/` 下运行同一命令，将 `--out` 改成工作区里的绝对路径。[各系统首次运行指引](DIRECTOR.md#first-run)
 
@@ -48,7 +36,7 @@ uv run --no-project --python 3.12 --with-requirements requirements.txt python to
 
 命令用两张内置图片预检、渲染并验片，生成 15 秒 MP4 和五幕验片图。默认使用 Original 合成配乐，加 `--score archive` 可试听带磁带声与四音主题的 Archive。
 
-## 制作自己的影片
+<h2 align="center" id="制作自己的影片">制作自己的影片</h2>
 
 复制分镜模板到 `films/my-film/launch-film.json`，修改 `duration_sec`、`bpm` 与各幕字幕。默认 60 秒、128 BPM，输出为 1280×720、30 fps。[分镜模板](styles/blockbuster-promo-video/templates/study.json) · [五幕节拍表](styles/blockbuster-promo-video/STYLE.md)
 

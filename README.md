@@ -10,35 +10,23 @@ https://github.com/user-attachments/assets/edd64154-875a-46ec-8604-bb37e52c9020
 
 <p align="center">⭐ If you like Density Launch Film, a star on GitHub helps others find it.</p>
 
-[![Five frames from the 2026 demo, showing the letter mask, title impact, telemetry chapter, strobe montage, and capsule finale](docs/demo/five-act-preview.jpg)](https://github.com/EVEDensity/Density-launch-film/releases/download/v2.1.0/2026_year_in_review_blockbuster.mp4)
+![Five frames from the 2026 demo, showing the letter mask, title impact, telemetry chapter, strobe montage, and capsule finale](docs/demo/five-act-preview.jpg)
 
-Letter mask → Title impacts → Telemetry chapters → Strobe cuts → Capsule finale. [Download the 2026 demo](https://github.com/EVEDensity/Density-launch-film/releases/download/v2.1.0/2026_year_in_review_blockbuster.mp4)
+<p align="center">Letter mask → Title impacts → Telemetry chapters → Strobe cuts → Capsule finale.</p>
 
-## Install
+<h2 align="center" id="install">Install</h2>
 
-Run the command for your agent from your project directory with Node.js 22.20+.
-
-**Claude Code**
+With Node.js 22.20+, run this from your project directory to install for Claude Code, Cursor, and Codex.
 
 ```sh
-npx -y skills add https://github.com/EVEDensity/Density-launch-film/releases/latest/download/density-launch-film.zip -a claude-code -y --copy
+npx -y skills add https://github.com/EVEDensity/Density-launch-film/releases/latest/download/density-launch-film.zip -a claude-code cursor codex -y --copy
 ```
 
-**Cursor**
-
-```sh
-npx -y skills add https://github.com/EVEDensity/Density-launch-film/releases/latest/download/density-launch-film.zip -a cursor -y --copy
-```
-
-**Codex**
-
-```sh
-npx -y skills add https://github.com/EVEDensity/Density-launch-film/releases/latest/download/density-launch-film.zip -a codex -y --copy
-```
+To install for one agent, keep only its name after `-a`.
 
 Start a new agent session and ask “Use Density Launch Film to render and verify the bundled 15-second sample.” Rerun the install command to update the skill. [Download the skill ZIP](https://github.com/EVEDensity/Density-launch-film/releases/latest/download/density-launch-film.zip) · [Other installation methods](docs/toolkit.md#安装-skill)
 
-## Render the sample
+<h2 align="center" id="render-the-sample">Render the sample</h2>
 
 Install uv and an FFmpeg build with ffprobe, libx264 and AAC. From the checkout, run the command below. From an installed skill, run it inside `runtime/` and point `--out` at an absolute path in your workspace. [Setup by operating system](DIRECTOR.md#first-run)
 
@@ -48,7 +36,7 @@ uv run --no-project --python 3.12 --with-requirements requirements.txt python to
 
 The check writes a 15-second MP4 and five review frames. Add `--score archive` to hear the tape clicks and four-note theme.
 
-## Make a film
+<h2 align="center" id="make-a-film">Make a film</h2>
 
 Copy the storyboard template to `films/my-film/launch-film.json`. The preset defaults to 60 seconds and 128 BPM and exports at 1280×720, 30 fps. Adjust `duration_sec`, `bpm`, and the act titles for your brief. [Storyboard template](styles/blockbuster-promo-video/templates/study.json) · [Five-act beat map](styles/blockbuster-promo-video/STYLE.md)
 
