@@ -12,13 +12,17 @@ import math
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import wave
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+from check_environment import media_tools
+from fetch_media import prepare
 from fonts import storyboard_fonts
-from storyboard import check_format, media_keys
+from storyboard import Timeline, check_format, media_keys
 
 W, H = 1280, 720
 FPS = 30
@@ -119,7 +123,9 @@ def build_scrim() -> Image.Image:
 
 def synthesize_audio(wav_path: str, duration: float, bpm: float) -> None:
     sr = 44100
-    beat_sec = 60.0 / bpm
+    timeline = Timeline(duration, bpm)
+    beat_sec = timeline.beat_sec
+    _, titles, chapters, climax, finale, _ = timeline.beats
     n = int(sr * duration)
     rng = np.random.default_rng(2026)
     mix_l = np.zeros(n, dtype=np.float32)
@@ -174,27 +180,27 @@ def synthesize_audio(wav_path: str, duration: float, bpm: float) -> None:
 
     # Opening (Beats 0-15)
     add_seg(0.02, make_braaam(2.8, 55.0, 0.60))
-    for b in range(0, 15):
+    for b in range(math.ceil(titles)):
         bt = b * beat_sec
         add_seg(bt, hat * 1.15)
         add_seg(bt + beat_sec * 0.5, hat * 0.7)
         if b % 2 == 0:
             add_seg(bt, kick * 0.48)
-    add_seg(11.5 * beat_sec, make_riser(3.5 * beat_sec, 0.45))
+    add_seg(timeline.cue(11.5) * beat_sec, make_riser((titles - timeline.cue(11.5)) * beat_sec, 0.45))
 
     # Slams (Beats 15-30)
-    for b in range(15, 30):
+    for b in range(math.ceil(titles), math.ceil(chapters)):
         add_seg(b * beat_sec, kick * 0.90)
         if b % 2 == 1:
             add_seg(b * beat_sec, snare * 0.65)
-    add_seg(27.5 * beat_sec, make_riser(2.5 * beat_sec, 0.45))
+    add_seg(timeline.cue(27.5) * beat_sec, make_riser((chapters - timeline.cue(27.5)) * beat_sec, 0.45))
 
     # Chapters (Beats 30-81)
     bass_notes = [73.42, 58.27, 65.41, 87.31]
     arp_notes = [293.66, 440.0, 523.25, 587.33, 523.25, 440.0, 349.23, 293.66]
-    for b in range(30, 81):
+    for b in range(math.ceil(chapters), math.ceil(climax)):
         bt = b * beat_sec
-        rel = b - 30
+        rel = b - math.ceil(chapters)
         add_seg(bt, kick * (0.95 if rel % 8 == 0 else 0.78))
         if rel % 2 == 1:
             add_seg(bt, snare * 0.62)
@@ -212,20 +218,20 @@ def synthesize_audio(wav_path: str, duration: float, bpm: float) -> None:
             add_seg(bt + half * beat_sec * 0.5, bs + asig * pl, bs + asig * pr)
 
     # Climax Strobe (Beats 81-101.55)
-    add_seg(81.0 * beat_sec, make_riser(20.5 * beat_sec, 0.54))
-    for b in range(81, 101):
+    add_seg(climax * beat_sec, make_riser((timeline.cue(101.5) - climax) * beat_sec, 0.54))
+    for b in range(math.ceil(climax), math.ceil(timeline.cue(101))):
         bt = b * beat_sec
-        subs = 2 if b < 89 else (4 if b < 96 else 8)
+        subs = 2 if b < timeline.cue(89) else (4 if b < timeline.cue(96) else 8)
         for s in range(subs):
-            add_seg(bt + s * (beat_sec / subs), snare * (0.42 + 0.025 * (b - 81)))
+            add_seg(bt + s * (beat_sec / subs), snare * (0.42 + 0.025 * (timeline.reference(b) - 81)))
         add_seg(bt, kick * 0.85)
 
     # 0.21s Vacuum Silence before Drop
-    mix_l[int(101.55 * beat_sec * sr) : int(102.0 * beat_sec * sr)] = 0.0
-    mix_r[int(101.55 * beat_sec * sr) : int(102.0 * beat_sec * sr)] = 0.0
+    mix_l[int(timeline.cue(101.55) * beat_sec * sr) : int(finale * beat_sec * sr)] = 0.0
+    mix_r[int(timeline.cue(101.55) * beat_sec * sr) : int(finale * beat_sec * sr)] = 0.0
 
     # Finale Drop (Beats 102-end)
-    drop_t = 102.0 * beat_sec
+    drop_t = finale * beat_sec
     add_seg(drop_t, make_braaam(6.0, 73.42, 0.75))
     add_seg(drop_t, kick * 1.0)
     pad_dur = max(0.5, duration - drop_t)
@@ -247,9 +253,9 @@ def synthesize_audio(wav_path: str, duration: float, bpm: float) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Render a 128 BPM blockbuster promo video from JSON.")
+    parser = argparse.ArgumentParser(description="Render a beat-synchronised blockbuster promo video from JSON.")
     parser.add_argument("--config", required=True, help="Path to storyboard JSON config")
-    parser.add_argument("--media", required=True, help="Directory with downloaded <key>.jpg photos")
+    parser.add_argument("--media", help="Use these exact local JPEGs. Omit to fetch the storyboard sources.")
     parser.add_argument("--output", required=True, help="Output MP4 file path")
     parser.add_argument("--score", choices=("original", "archive"), default="original",
                         help="Soundtrack preset (default: original)")
@@ -261,15 +267,26 @@ def main() -> None:
     with open(args.config, "r", encoding="utf-8") as f:
         cfg = json.load(f)
 
-    check_format(cfg)
-    bpm = float(cfg.get("bpm", 128.0))
-    duration = float(cfg.get("duration_sec", 60.0))
-    beat_sec = 60.0 / bpm
-    total_frames = int(FPS * duration)
+    timeline = check_format(cfg)
+    duration, bpm = timeline.duration, timeline.bpm
+    total_frames = timeline.frames
     accent = tuple(cfg.get("accent_rgb", [255, 107, 43]))
     amber = (245, 194, 92)
 
     keys = media_keys(cfg.get("media"))
+    if args.media is None:
+        media_tools(verify=False)
+        output = Path(args.output).resolve()
+        output.parent.mkdir(parents=True, exist_ok=True)
+        acquired = Path(tempfile.mkdtemp(prefix=output.stem + "-media-", dir=output.parent))
+        try:
+            prepare(cfg, acquired, Path(args.config).resolve().parent)
+        except BaseException:
+            if acquired.is_dir() and not any(acquired.iterdir()):
+                acquired.rmdir()
+            raise
+        args.media = str(acquired)
+        print(f"[MEDIA] {acquired}", flush=True)
     missing = [str(Path(args.media) / f"{key}.jpg") for key in keys
                if not (Path(args.media) / f"{key}.jpg").is_file()]
     if missing:
@@ -307,17 +324,18 @@ def main() -> None:
         proc = cleanup.enter_context(subprocess.Popen(cmd, stdin=subprocess.PIPE))
 
         for f in range(total_frames):
-            beat = (f / FPS) / beat_sec
+            pulse = (f / FPS) / timeline.beat_sec
+            beat = timeline.reference(pulse)
             if beat < 15.0:
-                idx = int(beat * 2.0) % len(photos)
-                sub = (beat * 2.0) % 1.0
-                plate = sample_cam(photos[idx], 1.06 + 0.14 * (1.0 - ease_out_expo(sub)), 0.18 * math.sin(beat))
+                idx = int(pulse * 2.0) % len(photos)
+                sub = (pulse * 2.0) % 1.0
+                plate = sample_cam(photos[idx], 1.06 + 0.14 * (1.0 - ease_out_expo(sub)), 0.18 * math.sin(pulse))
                 zt = clamp((beat - 11.8) / 3.2)
                 if zt > 0.82:
                     frame = plate
                 else:
                     enter = ease_out_expo(clamp(beat / 1.5))
-                    kick = math.exp(-(beat % 1.0) * 9.0) * 0.03
+                    kick = math.exp(-(pulse % 1.0) * 9.0) * 0.03
                     fsize = max(48, min(3800, int(198 * (0.91 + 0.09 * enter + kick) * (1.0 + ease_in_expo(zt) * 16.0))))
                     bg = Image.new("RGB", (W, H), IVORY)
                     mask = Image.new("L", (W, H), 0)
@@ -344,7 +362,7 @@ def main() -> None:
                 fg = WHITE if sl.get("dark", True) else OBSIDIAN
                 frame = Image.new("RGB", (W, H), bg)
                 d = ImageDraw.Draw(frame)
-                punch = 1.0 + 0.15 * math.exp(-(lb % 1.0) * 10.0)
+                punch = 1.0 + 0.15 * math.exp(-((pulse - timeline.beats[1]) % 1.0) * 10.0)
                 draw_centered(d, sl["text"], H // 2 - 14, get_font(f_black, int(104 * punch)), fg)
                 draw_centered(d, sl.get("sub", ""), H // 2 + 78, get_font(f_cjk, 24), accent if sl.get("dark", True) else MUTED)
             elif beat < 81.0:
@@ -399,7 +417,9 @@ def main() -> None:
                 if lb >= 20.55:
                     frame = Image.new("RGB", (W, H), OBSIDIAN)
                 else:
-                    phase = lb * 2.0 if lb < 10.0 else 20.0 + (lb - 10.0) * 3.8
+                    local_pulse = pulse - timeline.beats[3]
+                    change = timeline.cue(91) - timeline.beats[3]
+                    phase = 2.0 * min(local_pulse, change) + 3.8 * max(0.0, local_pulse - change)
                     img = sample_cam(photos[int(phase) % len(photos)], 1.12 + 0.16 * (1.0 - (phase % 1.0)), 0.25 * math.sin(phase))
                     comp = Image.alpha_composite(img.convert("RGBA"), scrim)
                     hud = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -408,7 +428,8 @@ def main() -> None:
             else:
                 lb = beat - 102.0
                 if outro_media_index is None:
-                    v_img = sample_cam(photos[int(lb * 0.65) % len(photos)], 1.05 + 0.08 * ((lb * 0.65) % 1.0))
+                    rotation = (pulse - timeline.beats[4]) * 0.65
+                    v_img = sample_cam(photos[int(rotation) % len(photos)], 1.05 + 0.08 * (rotation % 1.0))
                 else:
                     v_img = sample_cam(photos[outro_media_index % len(photos)], 1.04 + 0.10 * clamp(lb / 26.0))
                 c = ease_out_expo(clamp(lb / 2.4))
@@ -444,5 +465,5 @@ def main() -> None:
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as exc:
         raise SystemExit(f"Render failed: {exc}") from exc

@@ -15,7 +15,6 @@ from storyboard import check_format, media_keys
 
 
 WIDTH, HEIGHT, FPS = 1280, 720, 30
-ACT_START_BEATS = (0, 15, 30, 81, 102)
 
 
 def run_media_tool(*command: str) -> str:
@@ -29,19 +28,16 @@ def run_media_tool(*command: str) -> str:
     return result.stdout
 
 
-def read_storyboard(config: Path) -> tuple[int, float, list[str]]:
+def read_storyboard(config: Path):
     data = json.loads(config.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         raise ValueError("The storyboard must be a JSON object.")
-    check_format(data)
+    timeline = check_format(data)
     keys = media_keys(data.get("media"))
-    return 60 * FPS, 128, [f"{key}.jpg" for key in keys]
+    return timeline, [f"{key}.jpg" for key in keys]
 
 
-def export_frames(video: Path, stream_index: int, frame_count: int, bpm: float, directory: Path) -> list[dict]:
-    beat_frames = FPS * 60 / bpm
-    boundaries = [min(frame_count, math.ceil(beat * beat_frames)) for beat in ACT_START_BEATS]
-    boundaries.append(frame_count)
+def export_frames(video: Path, stream_index: int, boundaries, directory: Path) -> list[dict]:
     directory.mkdir(parents=True, exist_ok=True)
     frames = []
     with tempfile.TemporaryDirectory(dir=directory) as staging:
@@ -66,8 +62,9 @@ def export_frames(video: Path, stream_index: int, frame_count: int, bpm: float, 
 
 
 def verify(config: Path, media: Path, video: Path, frames_dir: Path | None, report: dict) -> None:
-    expected_frames, bpm, filenames = read_storyboard(config)
-    expected_duration = expected_frames / FPS
+    timeline, filenames = read_storyboard(config)
+    expected_duration = timeline.frames / FPS
+    report["act_start_sec"] = [frame / FPS for frame in timeline.frame_edges[:-1]]
     errors = report["errors"]
     report["expected"] = {"width": WIDTH, "height": HEIGHT, "fps": FPS, "duration_sec": expected_duration}
     for filename in dict.fromkeys(filenames):
@@ -89,6 +86,11 @@ def verify(config: Path, media: Path, video: Path, frames_dir: Path | None, repo
     report["actual"] = {"audio_channels": audio.get("channels") if audio else None}
     if audio is None or audio.get("channels") != 2:
         errors.append("The render should contain a stereo audio track.")
+    if audio:
+        audio_duration = float(audio.get("duration") or "nan")
+        report["actual"]["audio_duration_sec"] = audio_duration if math.isfinite(audio_duration) else None
+        if not math.isfinite(audio_duration) or abs(audio_duration - timeline.duration) > 1 / FPS + 1024 / 44100:
+            errors.append("Audio duration does not cover the storyboard to within one frame and one AAC packet.")
     if picture is None:
         errors.append("No video stream was found.")
         return
@@ -109,7 +111,7 @@ def verify(config: Path, media: Path, video: Path, frames_dir: Path | None, repo
     if not math.isfinite(duration) or abs(duration - expected_duration) > 1 / FPS + 0.000001:
         errors.append(f"Expected {expected_duration:.3f} s of video within one frame, found {duration:.3f} s.")
     if frames_dir is not None and not errors:
-        report["frames"] = export_frames(video, picture["index"], expected_frames, bpm, frames_dir)
+        report["frames"] = export_frames(video, picture["index"], timeline.frame_edges, frames_dir)
 
 
 def main() -> int:

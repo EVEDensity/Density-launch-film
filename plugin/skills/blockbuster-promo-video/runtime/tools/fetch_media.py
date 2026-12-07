@@ -64,7 +64,7 @@ def asset_record(item, default_credit):
             if not credit.get(field):
                 raise ValueError(f"{item['key']}: add verified credit.{field} for direct sources")
         return {**credit, "source_url": item["source_url"], "source_page": item["source_url"]}
-    if item.get("source") != "wiki" or not item.get("query"):
+    if item.get("source", "wiki") != "wiki" or not item.get("query"):
         raise ValueError(f"{item['key']}: supply a Commons query (source=wiki), or a credited source_url. "
                          "For NASA use a specific source file with its checked item rights.")
     return commons_candidate(item["query"])
@@ -79,7 +79,7 @@ def download_url(url):
     return url
 
 
-def prepare(cfg, out):
+def prepare(cfg, out, config_dir=None):
     media_keys(cfg.get("media"))
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
         raise ValueError(f"Use a new or empty output directory: {out}")
@@ -90,6 +90,16 @@ def prepare(cfg, out):
         cache, records = {}, []
         for item in cfg["media"]:
             key = item["key"]
+            destination = staging / f"{key}.jpg"
+            if "local_file" in item:
+                source = (Path(config_dir or ".") / item["local_file"]).resolve()
+                with Image.open(source) as image:
+                    if image.format != "JPEG":
+                        raise ValueError(f"{key}: local_file must be a JPEG: {source}")
+                    image.load()
+                shutil.copyfile(source, destination)
+                records.append({**item.get("credit", {}), "file": destination.name, "local_file": item["local_file"]})
+                continue
             record = asset_record(item, cfg.get("source_credit", {}))
             url = download_url(record["source_url"])
             if url not in cache:
@@ -98,7 +108,6 @@ def prepare(cfg, out):
                     shutil.copyfileobj(response, f)
                 cache[url] = source
             source = cache[url]
-            destination = staging / f"{key}.jpg"
             if "source_second" in item:
                 second = float(item["source_second"])
                 if not math.isfinite(second) or second < 0:
@@ -125,7 +134,7 @@ def main():
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
     try:
-        prepare(json.loads(args.config.read_text(encoding="utf-8")), args.out)
+        prepare(json.loads(args.config.read_text(encoding="utf-8")), args.out, args.config.resolve().parent)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         parser.exit(1, f"Media preparation failed: {exc}\n")
     print(f"Prepared JPEGs and credits.json in {args.out}")

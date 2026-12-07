@@ -1,6 +1,6 @@
 # Density Launch Film
 
-用图片、JSON 分镜和程序合成配乐制作 Density 发布片。支持固定五幕、60 秒、128 BPM、1280×720 横屏、30 fps。克隆后即可使用 [Density 原版的 8 张源图](films/density-launch/media/)和 [Reel 01 的 9 张源图](films/reel-01/media/)。先看[风格与样片目录](styleboard/README.md)，或让 Agent 从 [SKILL.md](plugin/skills/blockbuster-promo-video/SKILL.md) 开始。
+用图片、JSON 分镜和程序合成配乐制作 Density 发布片。默认 60 秒、128 BPM，横屏 1280×720、30 fps。可分别修改分镜中的 `duration_sec` 和 `bpm`，五幕和两套配乐随之重排，保留完整胶囊片尾。克隆后即可使用 [Density 原版的 8 张源图](films/density-launch/media/)和 [Reel 01 的 9 张源图](films/reel-01/media/)。先看[风格与样片目录](styleboard/README.md)，或让 Agent 从 [SKILL.md](plugin/skills/blockbuster-promo-video/SKILL.md) 开始。
 
 ## 仓库地图
 
@@ -18,6 +18,12 @@
 ## 从 Agent 调用
 
 在当前仓库中打开 Codex 或 Claude Code，可以直接说「用 blockbuster-promo-video 按 Density 原版分镜渲染发布片」。根目录的 [AGENTS.md](AGENTS.md) 和 [CLAUDE.md](CLAUDE.md) 指向同一个 Skill。有仓库读取权限的用户可从 GitHub 安装；也可以直接分发完整 Skill 文件夹。独立安装和 Claude Code 插件命令见[工具使用说明](docs/toolkit.md#installation)。
+
+## 在新电脑上做第一部片
+
+1. 安装完整 Skill、uv 和 FFmpeg，使用自己的分镜运行[环境检查](DIRECTOR.md#first-run)。它会核对编码器、ffprobe 和字幕字体。
+2. 新题材先联网查证上屏内容，再按镜头检索图片，打开候选图核对主体和构图。指定的本地 JPEG 或来源链接优先。抓图会同时保存作者和许可。[素材准备](DIRECTOR.md#prepare-media)
+3. 用选定素材渲染，验片时核对五幕、音轨时长、字幕阅读时间和片尾轮播。快速样片也可省略 `--media` 让渲染器自动取图，素材目录会随结果打印。[渲染与验片](DIRECTOR.md#render)
 
 ## 复现并验片
 

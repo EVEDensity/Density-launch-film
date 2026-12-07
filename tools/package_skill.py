@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BUNDLE = ROOT / "plugin/skills/blockbuster-promo-video/runtime"
 SOURCES = [
     "LICENSE", "requirements.txt", "DIRECTOR.md",
-    "core/render/*.py", "tools/fetch_media.py", "tools/verify_render.py",
+    "core/render/*.py", "tools/check_environment.py", "tools/fetch_media.py", "tools/verify_render.py",
     "styles/blockbuster-promo-video/STYLE.md", "styles/blockbuster-promo-video/templates/study.json",
     "styles/blockbuster-promo-video/templates/media/*.jpg",
 ]

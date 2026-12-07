@@ -16,3 +16,17 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r requirements.txt
       - run: python -m unittest discover -s tests -v
+
+      - name: Render and verify a retimed film from the installed runtime
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          cd plugin/skills/blockbuster-promo-video/runtime
+          fixture=styles/blockbuster-promo-video/templates
+          cfg="$RUNNER_TEMP/storyboard.json"
+          python -c 'import json,sys; from pathlib import Path; cfg=json.loads(Path(sys.argv[1]).read_text()); cfg.update(duration_sec=30,bpm=120); Path(sys.argv[2]).write_text(json.dumps(cfg))' "$fixture/study.json" "$cfg"
+          python tools/check_environment.py --config "$cfg"
+          python core/render/render_blockbuster.py --config "$cfg" --media "$fixture/media" --output "$RUNNER_TEMP/study.mp4"
+          python tools/verify_render.py --config "$cfg" --media "$fixture/media" --video "$RUNNER_TEMP/study.mp4" --frames-dir "$RUNNER_TEMP/review"
