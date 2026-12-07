@@ -1,7 +1,3 @@
-<h1 align="center">Density Launch Film</h1>
-
-把 JPEG、JSON 分镜和程序配乐渲染成五幕产品发布片或照片预告。Blockbuster 风格默认输出 **60 秒 · 128 BPM · 1280×720 · 30 fps · 双声道 MP4**。修改 `duration_sec` 和 `bpm` 后，五幕切点与 Original、Archive 两套配乐会按新的节拍重排。 [风格与样片](styleboard/README.md)
-
 <div align="center">
 
 https://github.com/user-attachments/assets/aec73397-6c4a-4fd3-ab59-d05ff1f10844
@@ -9,6 +5,10 @@ https://github.com/user-attachments/assets/aec73397-6c4a-4fd3-ab59-d05ff1f10844
 [下载《2026 年度回顾》· 54 秒 MP4](./docs/demo/2026_year_in_review_blockbuster.mp4?raw=true)
 
 </div>
+
+<h1 align="center">Density Launch Film</h1>
+
+把 JPEG、JSON 分镜和程序配乐渲染成五幕产品发布片或照片预告。Blockbuster 风格默认输出 **60 秒 · 128 BPM · 1280×720 · 30 fps · 双声道 MP4**。修改 `duration_sec` 和 `bpm` 后，五幕切点与 Original、Archive 两套配乐会按新的节拍重排。 [风格与样片](styleboard/README.md)
 
 ## 安装 Skill
 
