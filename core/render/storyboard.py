@@ -1,7 +1,9 @@
 """Input contract for the five-act Density preset."""
 
 from bisect import bisect_right
+import json
 import math
+from pathlib import Path
 import re
 
 FORMAT = {"width": 1280, "height": 720, "fps": 30}
@@ -59,15 +61,84 @@ def check_format(config):
 
 def media_keys(items):
     if not isinstance(items, list) or not items:
-        raise ValueError("The storyboard needs at least one JPEG.")
+        raise ValueError("media must be a non-empty array of JPEG entries.")
     keys = []
-    for item in items:
+    for index, item in enumerate(items):
         key = item.get("key") if isinstance(item, dict) else None
         if not isinstance(key, str) or not re.fullmatch(r"[\w-][\w.-]*", key):
-            raise ValueError(f"Invalid media filename key: {key!r}")
+            raise ValueError(f"media[{index}].key must be a safe JPEG filename stem: {key!r}")
         if re.fullmatch(r"CON|PRN|AUX|NUL|(?:COM|LPT)[1-9¹²³]", key.split(".")[0], re.IGNORECASE):
-            raise ValueError(f"Reserved media filename: {key!r}")
+            raise ValueError(f"media[{index}].key uses a reserved filename: {key!r}")
         keys.append(key)
     if len(set(key.casefold() for key in keys)) != len(keys):
-        raise ValueError("Media keys must be unique.")
+        raise ValueError("media keys must be unique (case-insensitive).")
     return keys
+
+
+def load_config(path):
+    config = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    if not isinstance(config, dict):
+        raise ValueError("The storyboard must be a JSON object.")
+    return config
+
+
+def _check_text(item, required, *, optional=(), prefix=""):
+    for field in required:
+        if not isinstance(item.get(field), str):
+            raise ValueError(f"{prefix}{field} must be a string.")
+    for field in optional:
+        if field in item and not isinstance(item[field], str):
+            raise ValueError(f"{prefix}{field} must be a string.")
+
+
+def _check_index(value, field, size, *, optional=False):
+    if optional and value is None:
+        return
+    if type(value) is not int or not 0 <= value < size:
+        raise ValueError(f"{field} must be an integer from 0 to {size - 1}.")
+
+
+def _object_list(config, field):
+    items = config.get(field)
+    if not isinstance(items, list) or not items:
+        raise ValueError(f"{field} must be a non-empty array.")
+    for index, item in enumerate(items):
+        label = f"{field}[{index}]"
+        if not isinstance(item, dict):
+            raise ValueError(f"{label} must be an object.")
+        yield label, item
+
+
+def validate_storyboard(config):
+    """Validate the fields the renderer consumes before opening media or encoding."""
+    timeline = check_format(config)
+    keys = media_keys(config.get("media"))
+    _check_text(config, ("opening_word", "opening_sub", "opening_tag"))
+
+    if "accent_rgb" in config:
+        accent = config["accent_rgb"]
+        if not isinstance(accent, list) or len(accent) != 3 or any(
+            type(channel) is not int or not 0 <= channel <= 255 for channel in accent
+        ):
+            raise ValueError("accent_rgb must contain three integers from 0 to 255.")
+    if "climax_stamps" in config:
+        stamps = config["climax_stamps"]
+        if not isinstance(stamps, list) or not stamps or any(not isinstance(text, str) for text in stamps):
+            raise ValueError("climax_stamps must be a non-empty array of strings.")
+
+    for label, slam in _object_list(config, "slams"):
+        _check_text(slam, ("text",), optional=("sub",), prefix=f"{label}.")
+        if "dark" in slam and not isinstance(slam["dark"], bool):
+            raise ValueError(f"{label}.dark must be a boolean.")
+        _check_index(slam.get("flash_media_index"), f"{label}.flash_media_index", len(keys), optional=True)
+
+    for label, chapter in _object_list(config, "chapters"):
+        _check_text(chapter, ("title_en", "title_zh", "path"), optional=("telemetry", "badge"), prefix=f"{label}.")
+        _check_index(chapter.get("media_index"), f"{label}.media_index", len(keys))
+
+    outro = config.get("outro")
+    if not isinstance(outro, dict):
+        raise ValueError("outro must be an object.")
+    _check_text(outro, ("headline", "brand", "path"), prefix="outro.")
+    _check_index(outro.get("media_index"), "outro.media_index", len(keys), optional=True)
+    return timeline, keys

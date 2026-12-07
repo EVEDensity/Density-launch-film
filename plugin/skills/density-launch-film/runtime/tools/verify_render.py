@@ -11,10 +11,10 @@ import tempfile
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core/render"))
-from storyboard import check_format, media_keys
+from storyboard import FORMAT, check_format, load_config, media_keys
 
 
-WIDTH, HEIGHT, FPS = 1280, 720, 30
+WIDTH, HEIGHT, FPS = FORMAT["width"], FORMAT["height"], FORMAT["fps"]
 
 
 def run_media_tool(*command: str) -> str:
@@ -29,9 +29,7 @@ def run_media_tool(*command: str) -> str:
 
 
 def read_storyboard(config: Path):
-    data = json.loads(config.read_text(encoding="utf-8"))
-    if not isinstance(data, dict):
-        raise ValueError("The storyboard must be a JSON object.")
+    data = load_config(config)
     timeline = check_format(data)
     keys = media_keys(data.get("media"))
     return timeline, [f"{key}.jpg" for key in keys]

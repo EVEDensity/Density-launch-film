@@ -7,7 +7,6 @@ Usage:
 
 import argparse
 from contextlib import ExitStack
-import json
 import math
 import os
 from pathlib import Path
@@ -22,10 +21,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 from check_environment import media_tools
 from fetch_media import prepare
 from fonts import storyboard_fonts
-from storyboard import Timeline, check_format, media_keys
+from photos import read_photo
+from storyboard import FORMAT, Timeline, load_config, validate_storyboard
 
-W, H = 1280, 720
-FPS = 30
+W, H, FPS = FORMAT["width"], FORMAT["height"], FORMAT["fps"]
 CANVAS_W, CANVAS_H = 1600, 900
 
 IVORY = (244, 243, 238)
@@ -63,19 +62,15 @@ def draw_centered(draw: ImageDraw.ImageDraw, text: str, y: int, font, fill, x: i
     draw.text((x - (left + right) // 2, y - (top + bottom) // 2), text, font=font, fill=fill)
 
 
-def load_and_grade_photos(media_dir: str, media_items: list[dict]) -> list[Image.Image]:
+def load_and_grade_photos(media_dir: Path, keys: list[str]) -> list[Image.Image]:
     yy, xx = np.mgrid[0:CANVAS_H, 0:CANVAS_W].astype(np.float32)
     nx = (xx - CANVAS_W / 2.0) / (CANVAS_W / 2.0)
     ny = (yy - CANVAS_H / 2.0) / (CANVAS_H / 2.0)
     vig = np.clip(1.0 - 0.42 * (nx * nx * 0.52 + ny * ny * 0.65), 0.34, 1.0)[..., None]
 
     photos = []
-    for item in media_items:
-        p = os.path.join(media_dir, f"{item['key']}.jpg")
-        with Image.open(p) as source:
-            if source.format != "JPEG":
-                raise ValueError(f"Expected a JPEG image: {p}")
-            im = source.convert("RGB")
+    for key in keys:
+        im = read_photo(media_dir / f"{key}.jpg")
         iw, ih = im.size
         tr, cr = CANVAS_W / CANVAS_H, iw / ih
         if cr > tr:
@@ -254,9 +249,9 @@ def synthesize_audio(wav_path: str, duration: float, bpm: float) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Render a beat-synchronised blockbuster promo video from JSON.")
-    parser.add_argument("--config", required=True, help="Path to storyboard JSON config")
-    parser.add_argument("--media", help="Use these exact local JPEGs. Omit to fetch the storyboard sources.")
-    parser.add_argument("--output", required=True, help="Output MP4 file path")
+    parser.add_argument("--config", required=True, type=Path, help="Path to storyboard JSON config")
+    parser.add_argument("--media", type=Path, help="Use these exact local JPEGs. Omit to fetch the storyboard sources.")
+    parser.add_argument("--output", required=True, type=Path, help="Output MP4 file path")
     parser.add_argument("--score", choices=("original", "archive"), default="original",
                         help="Soundtrack preset (default: original)")
     parser.add_argument("--font-display", "--font", help="Display font file for mask and titles")
@@ -264,42 +259,36 @@ def main() -> None:
     parser.add_argument("--font-cjk", help="Font file covering the storyboard captions")
     args = parser.parse_args()
 
-    with open(args.config, "r", encoding="utf-8") as f:
-        cfg = json.load(f)
-
-    timeline = check_format(cfg)
+    cfg = load_config(args.config)
+    timeline, keys = validate_storyboard(cfg)
+    f_black, f_mono, f_cjk = storyboard_fonts(cfg, args)
     duration, bpm = timeline.duration, timeline.bpm
     total_frames = timeline.frames
     accent = tuple(cfg.get("accent_rgb", [255, 107, 43]))
     amber = (245, 194, 92)
 
-    keys = media_keys(cfg.get("media"))
-    if args.media is None:
+    output = args.output.resolve()
+    media_dir = args.media
+    if media_dir is None:
         media_tools(verify=False)
-        output = Path(args.output).resolve()
         output.parent.mkdir(parents=True, exist_ok=True)
         acquired = Path(tempfile.mkdtemp(prefix=output.stem + "-media-", dir=output.parent))
         try:
-            prepare(cfg, acquired, Path(args.config).resolve().parent)
+            prepare(cfg, acquired, args.config.resolve().parent)
         except BaseException:
             if acquired.is_dir() and not any(acquired.iterdir()):
                 acquired.rmdir()
             raise
-        args.media = str(acquired)
+        media_dir = acquired
         print(f"[MEDIA] {acquired}", flush=True)
-    missing = [str(Path(args.media) / f"{key}.jpg") for key in keys
-               if not (Path(args.media) / f"{key}.jpg").is_file()]
-    if missing:
-        raise ValueError("Missing storyboard JPEGs: " + ", ".join(missing))
-    photos = load_and_grade_photos(args.media, cfg["media"])
-    f_black, f_mono, f_cjk = storyboard_fonts(cfg, args)
+    photos = load_and_grade_photos(media_dir, keys)
     scrim = build_scrim()
+    slams = cfg["slams"]
     chapters = cfg["chapters"]
     stamps = cfg.get("climax_stamps", ["2026"])
     outro = cfg["outro"]
     outro_media_index = outro.get("media_index")
 
-    output = Path(args.output).resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmpdir, ExitStack() as cleanup:
         wav_path = os.path.join(tmpdir, "score.wav")
@@ -307,7 +296,7 @@ def main() -> None:
         if args.score == "archive":
             from archive_score import synthesize_archive_audio
 
-            synthesize_archive_audio(wav_path, duration, bpm, len(cfg.get("slams", ())), len(chapters))
+            synthesize_archive_audio(wav_path, duration, bpm, len(slams), len(chapters))
             audio_options = ["-af", "loudnorm=I=-15:TP=-3.3:LRA=10", "-ar", "44100"]
         else:
             synthesize_audio(wav_path, duration, bpm)
@@ -349,13 +338,12 @@ def main() -> None:
                         d.text((54, 40), cfg["opening_tag"], font=get_font(f_mono, 15), fill=c)
             elif beat < 30.0:
                 lb = beat - 15.0
-                slams = cfg["slams"]
                 slam_beats = 15.0 / len(slams)
                 s_idx = min(len(slams) - 1, int(lb / slam_beats))
                 sl = slams[s_idx]
                 flash_media_index = sl.get("flash_media_index")
                 if flash_media_index is not None and slam_beats - (lb - s_idx * slam_beats) < 0.4:
-                    frame = sample_cam(photos[flash_media_index % len(photos)], 1.15)
+                    frame = sample_cam(photos[flash_media_index], 1.15)
                     proc.stdin.write(frame.tobytes())
                     continue
                 bg = OBSIDIAN if sl.get("dark", True) else IVORY
@@ -375,7 +363,7 @@ def main() -> None:
                 mid_k = math.exp(-max(0.0, lbeat - 4.0) * 9.0) if lbeat >= 4.0 else 0.0
                 zoom = 1.04 + (lbeat / ch_len) * 0.14 + 0.20 * attack + (0.07 * mid_k if lbeat >= 4.0 else 0.0)
                 pan_x = (1.0 if ci % 2 == 0 else -1.0) * (-0.34 + (lbeat / ch_len) * 0.68)
-                img = sample_cam(photos[ch["media_index"] % len(photos)], zoom, pan_x)
+                img = sample_cam(photos[ch["media_index"]], zoom, pan_x)
                 if lbeat < 0.20:
                     fw = (1.0 - lbeat / 0.20) * 0.70
                     arr = np.asarray(img, dtype=np.float32)
@@ -431,7 +419,7 @@ def main() -> None:
                     rotation = (pulse - timeline.beats[4]) * 0.65
                     v_img = sample_cam(photos[int(rotation) % len(photos)], 1.05 + 0.08 * (rotation % 1.0))
                 else:
-                    v_img = sample_cam(photos[outro_media_index % len(photos)], 1.04 + 0.10 * clamp(lb / 26.0))
+                    v_img = sample_cam(photos[outro_media_index], 1.04 + 0.10 * clamp(lb / 26.0))
                 c = ease_out_expo(clamp(lb / 2.4))
                 frame = Image.new("RGB", (W, H), IVORY)
                 cw, ch_px, rad = int(W + (590 - W) * c), int(H + (182 - H) * c), int(91 * c)
@@ -465,5 +453,5 @@ def main() -> None:
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as exc:
-        raise SystemExit(f"Render failed: {exc}") from exc
+    except (OSError, ValueError, TypeError, RuntimeError, OverflowError, subprocess.CalledProcessError) as exc:
+        raise SystemExit(f"Render failed: {exc}") from None

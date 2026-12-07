@@ -1,59 +1,84 @@
-# Density production workflow
+# Density Launch Film production guide
 
-The default is 60 seconds at 128 BPM, landscape 1280×720, 30 fps and stereo. Set `duration_sec` and `bpm` independently. The library distributes the five acts across the requested duration and snaps their boundaries to the new beat grid where possible. The blackout, musical drop and full capsule reveal share the same clock in both score presets.
+The Blockbuster preset renders five acts at 1280×720, 30 fps with stereo sound. Set `duration_sec` and `bpm` independently. The blackout, musical drop and full capsule reveal share the same clock in both score presets. [Five-act beat map](styles/blockbuster-promo-video/STYLE.md)
 
 ## First run
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and an [FFmpeg distribution](https://ffmpeg.org/download.html) with ffprobe, libx264 and AAC. Put the executables on PATH. From the repository root or the installed Skill’s `runtime/`, run this with the actual storyboard; the template below is an English smoke test. A Chinese film needs a font covering its Chinese text. Use the same font overrides for preflight and render.
+Run the commands from the repository root or from the standalone Skill's `runtime/`. Install uv and an FFmpeg build with ffprobe, libx264 and AAC. Make them available on PATH in the terminal the Agent uses. [uv installation](https://docs.astral.sh/uv/getting-started/installation/) · [FFmpeg downloads](https://ffmpeg.org/download.html)
+
+| System | Example setup |
+| --- | --- |
+| Windows | `winget install --id astral-sh.uv -e`, then `winget install --id Gyan.FFmpeg -e`. Open a new terminal to pick up PATH changes. |
+| macOS | `brew install uv ffmpeg-full`. Add the keg's executable folder with `export PATH="$(brew --prefix ffmpeg-full)/bin:$PATH"`. [Homebrew formula](https://formulae.brew.sh/formula/ffmpeg-full) |
+| Debian / Ubuntu | Install uv via its guide above. Run `sudo apt install ffmpeg fonts-dejavu-core fonts-noto-cjk` for FFmpeg and fonts. |
+
+Use the bundled JPEGs for a 15-second installation check. Set `--out` to an absolute path in your film workspace when running from an installed Skill. Quote paths containing spaces.
 
 ```sh
-uv run --no-project --python 3.12 --with-requirements requirements.txt python tools/check_environment.py --config styles/blockbuster-promo-video/templates/study.json
+uv run --no-project --python 3.12 --with-requirements requirements.txt python tools/smoke_test.py --out films/smoke-test/renders
 ```
 
-The check loads the storyboard, checks required packages, encoders and ffprobe, selects the three font files, and reports the five act-start frames. First-time dependency installation and web search need network access. After installing dependencies and choosing the JPEGs, rendering and verification work offline.
+It checks the environment and JPEGs, then outputs `density-smoke-original.mp4`, five JPEGs in `review/` and a JSON verification report in the terminal. Add `--score archive` to test the other mix. The first uv run can download Python or its packages. The bundled-assets sample, local renders and verification work offline once those dependencies are available.
+
+With a Python 3.10+ virtual environment, run `python -m pip install -r requirements.txt` and use its Python interpreter in place of the uv prefix. For example, run `python tools/smoke_test.py --out films/smoke-test/renders` in that environment.
 
 ## Storyboard
 
-Copy [study.json](styles/blockbuster-promo-video/templates/study.json) into a film workspace. Its [two abstract JPEGs](styles/blockbuster-promo-video/templates/media/) form a complete offline example. Follow the [style guide](styles/blockbuster-promo-video/STYLE.md) for timing. Edit the opening word, cards, chapters, accent and sign-off together. Media keys are unique filename stems. Each chapter’s `media_index` counts from zero. Omit `outro.media_index` for the cycling capsule, or set it to hold a specific photo. Check factual claims against their sources.
+Copy the template into a film directory such as `films/my-film/`, then edit it for your brief. Use the bundled JPEGs for a demo. Name selected JPEGs `<key>.jpg` and preserve the storyboard's media order for index-based shots and the finale. [Storyboard template](styles/blockbuster-promo-video/templates/study.json) · [Practice assets](styles/blockbuster-promo-video/templates/media/)
+
+| Fields | Values |
+| --- | --- |
+| `duration_sec`, `bpm` | Positive numbers. Defaults are 60 seconds and 128 BPM. The five acts scale with duration and snap to the beat grid where possible. Use short copy and fewer chapters at shorter durations. |
+| `width`, `height`, `fps` | Optional. The values for this preset are 1280, 720 and 30. |
+| `opening_word`, `opening_sub`, `opening_tag` | Strings for the image mask, subtitle and small label. |
+| `media` | One or more entries. Each has a unique `key` that is safe as a filename stem, with case-insensitive uniqueness. Add source fields when using the media fetcher. |
+| `slams` | One or more title cards with string `text`. Optional fields are string `sub`, boolean `dark` and `flash_media_index`. |
+| `chapters` | One or more photo chapters with `media_index` and strings `title_en`, `title_zh`, `path`. Optional `telemetry` and `badge` are strings. |
+| `accent_rgb`, `climax_stamps` | Optional. Accent is three integers from 0 to 255. Stamps are a non-empty array of strings. |
+| `outro` | Strings `headline`, `brand`, `path`. Set `media_index` to hold a specific photo. Omit it or use `null` to cycle through `media`. |
+
+All image indices are zero-based integers smaller than the number of media entries. Omit `flash_media_index` or use `null` for a title card without a photo flash.
 
 ## Prepare media
 
-For a new film, search the web for primary sources for factual captions and use specific Commons image queries for the shots. Prepare the candidates in a fresh directory in the film workspace. Open each JPEG at the intended crop, compare its subject to the caption, and inspect credits.json. If an image is off-topic, refine its query and fetch into a new directory. The commands below assume you saved your storyboard as /path/to/my-film/launch-film.json. Substitute your own film directory throughout.
+For a new film, verify factual captions against primary sources and search for images by shot. Prepare candidates in a new directory in the film workspace. Open each JPEG at the intended crop and check its subject, source and license. Keep the chosen JPEGs and credits together in the film's `media/` directory.
+
+The commands below use `films/my-film/` as the workspace. From an installed Skill, replace it with your film's absolute path.
 
 ```sh
-uv run --no-project --python 3.12 --with-requirements requirements.txt python tools/fetch_media.py --config /path/to/my-film/launch-film.json --out /path/to/my-film/candidate-media
+uv run --no-project --python 3.12 --with-requirements requirements.txt python tools/fetch_media.py --config films/my-film/launch-film.json --out films/my-film/candidate-media
 ```
 
-- A `query` searches Commons by default (explicit `source: "wiki"` also works) for a credited landscape JPEG with machine-readable CC BY, CC BY-SA, CC0 or public-domain mark terms. The results can change. Review the source page, subject, credit and applicable terms before including the image.
-- For an assigned image use `local_file` (a JPEG relative to the JSON, or an absolute path). It takes precedence over a query and is copied exactly. Pass `--media` to render an entire explicitly selected directory without network requests.
-- With a verified HTTPS `source_url`, supply `credit.author`, `credit.license` and `credit.license_url` on the item, or common defaults in the storyboard’s `source_credit`. For NASA or another collection, check the specific file’s credit and terms. A collection name alone cannot establish reuse rights.
-- Add `source_second` to extract a frame from a direct MP4. GitHub blob links are resolved to raw content. A source reused by several entries downloads once. Extracted frames retain the upstream framing; use a film’s included JPEGs to match its exact crops and grading.
-- Success produces JPEGs and `credits.json` together. Include the required credits and terms when distributing an adaptation. A failed lookup or decode exits with an error and leaves the destination untouched.
+- `query` searches Wikimedia Commons by default. It finds a landscape JPEG with machine-readable CC BY, CC BY-SA, CC0 or public-domain mark terms. Refine the query or select a specific source when the result misses the shot. Review the source page for any attribution and adaptation terms.
+- `local_file` supplies an exact JPEG and takes precedence over a query. Its path can be absolute or relative to the storyboard. Use `--media` during render to read an entire directory of prepared JPEGs.
+- `source_url` supplies a verified HTTPS image or MP4. Set `credit.author`, `credit.license` and `credit.license_url` per entry or provide common defaults in `source_credit`. Check the specific asset's reuse terms.
+- `source_second` extracts the frame at that second from a direct MP4. Multiple entries from the same URL share the download. A film's supplied JPEGs preserve its selected crops and grading inputs.
+
+The fetcher writes JPEGs and `credits.json` together after successful lookup and decoding. Keep the corresponding credit records if you select a subset.
 
 ## Render
 
-Install Python 3.10+ and FFmpeg with libx264, AAC and ffprobe. Commands below use uv and the supplied requirements file. Alternatively, install `python -m pip install -r requirements.txt` in a virtual environment and run the same scripts with its Python interpreter. On Linux use DejaVu and Noto CJK (e.g. Debian/Ubuntu packages `fonts-dejavu-core` and `fonts-noto-cjk`). Windows and macOS use installed system fonts. Override any role with `--font-display` (also `--font`), `--font-mono` or `--font-cjk` plus the path to a TTF, OTF or TTC. Each selected font must contain the characters drawn with it.
-
-Run from the library root, or the installed Skill’s `runtime/` directory. Use an absolute `--output` inside your film workspace when running from the installed Skill:
+Preflight reads the complete storyboard, checks the fonts and decodes the local JPEGs. It reports the start frame of each act. Use the same font overrides for both commands.
 
 ```sh
-uv run --no-project --python 3.12 --with-requirements requirements.txt python core/render/render_blockbuster.py --config /path/to/my-film/launch-film.json --media /path/to/my-film/candidate-media --output /path/to/my-film/renders/study.mp4
+uv run --no-project --python 3.12 --with-requirements requirements.txt python tools/check_environment.py --config films/my-film/launch-film.json --media films/my-film/media
+uv run --no-project --python 3.12 --with-requirements requirements.txt python core/render/render_blockbuster.py --config films/my-film/launch-film.json --media films/my-film/media --output films/my-film/renders/launch-film.mp4
 ```
 
-For a first draft, omit `--media` to fetch the storyboard’s queries and explicit sources automatically. The renderer prints the selected directory and writes it alongside the MP4 with credits.json. Pass that exact directory to verification and subsequent renders. For an offline smoke test, use the bundled study.json as the config and its sibling media directory as --media. The renderer creates the output directory. Missing or invalid inputs stop the render. A successful rerender replaces the specified output.
+The renderer checks the storyboard before fetching media or encoding. Omit `--media` to let it prepare candidates from the storyboard when making a first draft. It prints the resulting media directory beside the MP4. Use that directory for verification or rerenders. Each export can use its own filename. A successful rerender replaces the specified output.
+
+The font arguments are `--font-display` for the mask, headlines and stamps, `--font-mono` for labels, and `--font-cjk` for captions and the signature. Use a TTF, OTF or TTC file covering all text for that role. For Chinese headlines or labels, use the corresponding display or mono override if the system choice lacks those characters.
 
 ### Choose a score
 
-The default `original` arrangement has a kick, arpeggio and snare build. Pass `--score archive` for tape clicks and the four-note Reel 01 theme. Use a distinct output path for the alternate mix.
+The default `original` arrangement has a kick, arpeggio and snare build. Pass `--score archive` for tape clicks and the four-note Reel 01 theme. Use a distinct output path to keep both mixes.
 
 ## Verify
 
 ```sh
-uv run --no-project --python 3.12 --with-requirements requirements.txt python tools/verify_render.py --config /path/to/my-film/launch-film.json --media /path/to/my-film/candidate-media --video /path/to/my-film/renders/study.mp4 --frames-dir /path/to/my-film/renders/review
+uv run --no-project --python 3.12 --with-requirements requirements.txt python tools/verify_render.py --config films/my-film/launch-film.json --media films/my-film/media --video films/my-film/renders/launch-film.mp4 --frames-dir films/my-film/renders/review
 ```
 
-A successful JSON report includes the duration, frame rate, dimensions and stereo channel count. Exit code 1 indicates a failed check. The optional frame directory receives one sample per act. For a cycling capsule, also watch the final seconds after the headline settles.
+Check `"ok": true` in the JSON report. It includes the expected and observed video duration, frame rate, dimensions and audio properties. The optional review directory receives one JPEG per act. A failed check exits with code 1.
 
-### Final review
-
-Run the verifier on the delivered MP4 and sample every act. It compares video and audio duration against the storyboard and reports the frame-aligned act starts. For editorial review, play the file at normal speed: check the actual subject against the chapter, read the full title and subtitle before the next cut, listen across the blackout and reveal, and watch the capsule through the last frame. A passing technical report alone cannot establish relevance or readability. Keep the selected images and attribution manifest with the local film.
+Play the file at normal speed. Check the subject against each caption, read the full title and subtitle before the next cut, and listen across the blackout and reveal. Watch a cycling capsule through the last frame with the headline in view. Keep the selected JPEGs and credit manifest with the film.

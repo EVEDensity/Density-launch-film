@@ -1,32 +1,87 @@
-name: Check film tools
-on: [push, pull_request]
+name: Check Density Launch Film
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
+
 jobs:
-  release:
+  package:
+    runs-on: ubuntu-latest
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python tools/package_skill.py --archive
+      - uses: actions/upload-artifact@v7
+        id: upload
+        with:
+          path: dist/density-launch-film-v*.zip
+          archive: false
+          if-no-files-found: error
+
+  verify:
+    needs: package
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        include:
+          - os: ubuntu-latest
+            score: original
+          - os: macos-latest
+            score: archive
+          - os: windows-latest
+            score: original
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: python -m pip install -r requirements.txt
-      - run: python -m unittest discover -s tests -v
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.package.outputs.artifact-id }}
+          path: ${{ runner.temp }}/density-release
+          skip-decompress: true
 
-      - name: Render and verify a retimed film from the installed runtime
+      - name: Install Linux media tools and fonts
         if: runner.os == 'Linux'
-        shell: bash
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
-          cd plugin/skills/blockbuster-promo-video/runtime
-          fixture=styles/blockbuster-promo-video/templates
-          cfg="$RUNNER_TEMP/storyboard.json"
-          python -c 'import json,sys; from pathlib import Path; cfg=json.loads(Path(sys.argv[1]).read_text()); cfg.update(duration_sec=30,bpm=120); Path(sys.argv[2]).write_text(json.dumps(cfg))' "$fixture/study.json" "$cfg"
-          python tools/check_environment.py --config "$cfg"
-          python core/render/render_blockbuster.py --config "$cfg" --media "$fixture/media" --output "$RUNNER_TEMP/study.mp4"
-          python tools/verify_render.py --config "$cfg" --media "$fixture/media" --video "$RUNNER_TEMP/study.mp4" --frames-dir "$RUNNER_TEMP/review"
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-dejavu-core fonts-noto-cjk
+
+      - name: Install macOS media tools
+        if: runner.os == 'macOS'
+        run: |
+          brew install ffmpeg-full
+          printf '%s/bin\n' "$(brew --prefix ffmpeg-full)" >> "$GITHUB_PATH"
+
+      - name: Install Windows media tools
+        if: runner.os == 'Windows'
+        run: choco install ffmpeg --no-progress -y
+
+      - name: Render and verify from the downloaded skill outside the checkout
+        shell: pwsh
+        run: |
+          $release = Join-Path $env:RUNNER_TEMP 'density-release'
+          $archive = @(Get-ChildItem -LiteralPath $release -File -Filter '*.zip')
+          if ($archive.Count -ne 1) { throw 'Expected a single Density Launch Film ZIP' }
+          $destination = Join-Path $env:RUNNER_TEMP 'installed density skill'
+          python -m zipfile -e $archive[0].FullName $destination
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Set-Location -LiteralPath (Join-Path $destination 'density-launch-film/runtime')
+          python -m pip install -r requirements.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python tools/smoke_test.py --out (Join-Path $env:RUNNER_TEMP 'density smoke') --score '${{ matrix.score }}'
+
+      - name: Run regression tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Preflight the Chinese captions and JPEGs
+        if: runner.os == 'Linux'
+        run: python tools/check_environment.py --config films/density-launch/launch-film.json --media films/density-launch/media

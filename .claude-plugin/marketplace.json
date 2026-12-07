@@ -5,12 +5,12 @@
   },
   "plugins": [
     {
-      "name": "blockbuster-promo-video",
+      "name": "density-launch-film",
       "source": "./plugin",
-      "description": "Storyboard, render and verify Density launch films."
+      "description": "Density Launch Film creates five-act photo promos from a JSON storyboard."
     }
   ],
   "metadata": {
-    "description": "Density film production tools and five-act photo promo skill."
+    "description": "Density Launch Film and its film production tools."
   }
 }

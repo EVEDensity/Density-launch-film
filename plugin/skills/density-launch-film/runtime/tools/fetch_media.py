@@ -17,7 +17,7 @@ from urllib.request import Request, urlopen
 from PIL import Image, ImageOps
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core/render"))
-from storyboard import media_keys
+from storyboard import load_config, media_keys
 
 
 UA = "DensityLaunchFilm/1.1 (https://github.com/EVEDensity/Density-launch-film; https://github.com/EVEDensity)"
@@ -134,7 +134,7 @@ def main():
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
     try:
-        prepare(json.loads(args.config.read_text(encoding="utf-8")), args.out, args.config.resolve().parent)
+        prepare(load_config(args.config), args.out, args.config.resolve().parent)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         parser.exit(1, f"Media preparation failed: {exc}\n")
     print(f"Prepared JPEGs and credits.json in {args.out}")

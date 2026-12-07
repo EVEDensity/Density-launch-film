@@ -1,5 +1,7 @@
-# Working on a Density film
+# Working on a Density Launch Film
 
-For a film request, start with the [Blockbuster Promo Video skill](plugin/skills/blockbuster-promo-video/SKILL.md). Follow the [production workflow](DIRECTOR.md) for storyboard, render, and verification commands.
+For a film request, start with the [Density Launch Film skill](plugin/skills/density-launch-film/SKILL.md) and use the repository root for the production commands. [Production guide](DIRECTOR.md)
 
-Keep project-specific copy, media and source credits under `films/<slug>/`. Write exports, previews and review frames under that film’s ignored `renders/`. The reusable visual rules live in [styles/](styles/), rendering code in [core/render/](core/render/), and media fetching and verification in [tools/](tools/).
+Keep each storyboard, selected JPEGs and source credits under `films/<slug>/`. Put working candidates in `candidate-media/` and exports, previews and review frames in `renders/` under the same film. Both directories are ignored by Git.
+
+Edit the root tools, style guides and runtime documentation first, then sync the standalone skill with `python tools/package_skill.py`. [Packaging and tests](docs/toolkit.md#维护与发布)

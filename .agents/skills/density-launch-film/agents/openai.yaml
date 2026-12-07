@@ -1,0 +1,4 @@
+interface:
+  display_name: "Density Launch Film"
+  short_description: "Create and verify five-act photo promos"
+  default_prompt: "Use $density-launch-film to render and verify a sample with the bundled images."

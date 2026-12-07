@@ -2,20 +2,21 @@ from argparse import Namespace
 import io
 import json
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+from zipfile import ZipFile
 
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILL = ROOT / "plugin/skills/blockbuster-promo-video"
+SKILL = ROOT / "plugin/skills/density-launch-film"
+STARTER = ROOT / "styles/blockbuster-promo-video/templates"
 sys.path.insert(0, str(ROOT / "tools"))
 import fetch_media
-from storyboard import Timeline, media_keys
+from storyboard import Timeline, load_config, media_keys, validate_storyboard
 
 
 def run(*args, cwd=None):
@@ -28,17 +29,31 @@ class DistributionTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         market = json.loads((ROOT / ".claude-plugin/marketplace.json").read_text())["plugins"][0]
         self.assertEqual((ROOT / market["source"] / "skills" / market["name"]).resolve(), SKILL)
+        manifest = json.loads((ROOT / market["source"] / ".claude-plugin/plugin.json").read_text())
+        self.assertEqual(manifest["name"], SKILL.name)
 
     def test_installed_skill_runs_without_a_checkout(self):
-        with tempfile.TemporaryDirectory() as temp:
-            copy = Path(temp) / "installed"
-            shutil.copytree(SKILL, copy)
-            with patch.dict("os.environ", {"DENSITY_FILM_ROOT": ""}):
-                result = run(copy / "scripts/locate_project.py", cwd=temp)
+        with tempfile.TemporaryDirectory(prefix="density skill ") as temp:
+            result = run(ROOT / "tools/package_skill.py", "--archive", Path(temp) / "download")
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertTrue(Path(result.stdout.strip()).samefile(copy / "runtime"))
-            for script in ("core/render/render_blockbuster.py", "tools/verify_render.py", "tools/fetch_media.py"):
-                result = run(copy / "runtime" / script, "--help", cwd=temp)
+            path = Path(result.stdout.strip())
+            self.assertTrue(path.name.startswith(f"{SKILL.name}-v"))
+            with ZipFile(path) as archive:
+                members = archive.namelist()
+                self.assertEqual({member.split("/")[0] for member in members}, {SKILL.name})
+                for relative in ("SKILL.md", "runtime/NOTICE", "runtime/LICENSE", "runtime/DIRECTOR.md"):
+                    self.assertIn(f"{SKILL.name}/{relative}", members)
+                self.assertFalse(any("films" in member.split("/") for member in members))
+                archive.extractall(temp)
+            installed = Path(temp) / SKILL.name
+            with patch.dict("os.environ", {"DENSITY_FILM_ROOT": ""}):
+                result = run(installed / "scripts/locate_project.py", cwd=temp)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertTrue(Path(result.stdout.strip()).samefile(installed / "runtime"))
+            scripts = ("core/render/render_blockbuster.py", "tools/check_environment.py", "tools/fetch_media.py",
+                       "tools/smoke_test.py", "tools/verify_render.py")
+            for script in scripts:
+                result = run(installed / "runtime" / script, "--help", cwd=temp)
                 self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_styleboard_image_links_decode(self):
@@ -50,7 +65,8 @@ class DistributionTests(unittest.TestCase):
 
     def test_shipped_images_decode(self):
         for config in [*ROOT.glob("films/*/launch-film.json"), *ROOT.glob("styles/*/templates/study.json")]:
-            for key in media_keys(json.loads(config.read_text(encoding="utf-8"))["media"]):
+            _, keys = validate_storyboard(load_config(config))
+            for key in keys:
                 with Image.open(config.parent / "media" / (key + ".jpg")) as im:
                     self.assertEqual(im.format, "JPEG")
                     im.load()
@@ -58,14 +74,13 @@ class DistributionTests(unittest.TestCase):
 
 class PreflightTests(unittest.TestCase):
     def test_missing_corrupt_or_unsupported_inputs_preserve_output(self):
-        fixture = ROOT / "styles/blockbuster-promo-video/templates"
-        base = json.loads((fixture / "study.json").read_text())
+        base = load_config(STARTER / "study.json")
         with tempfile.TemporaryDirectory() as temp:
             out = Path(temp) / "existing.mp4"
             out.write_bytes(b"previous export")
             for fields, error in [({"duration_sec": 0}, "duration_sec"), ({"bpm": -100}, "bpm"),
                                   ({"width": 1920}, "width"), ({"height": 1920}, "height"),
-                                  ({"fps": 60}, "fps"), ({}, "ridge.jpg")]:
+                                  ({"fps": 60}, "fps"), ({"slams": []}, "slams"), ({}, "ridge.jpg")]:
                 config = Path(temp) / "film.json"
                 config.write_text(json.dumps({**base, **fields}))
                 result = run(ROOT / "core/render/render_blockbuster.py", "--config", config,
@@ -80,11 +95,48 @@ class PreflightTests(unittest.TestCase):
             self.assertIn("ridge.jpg", result.stderr)
             self.assertEqual(out.read_bytes(), b"previous export")
 
+    def test_invalid_index_fails_in_preflight_and_before_auto_fetch(self):
+        storyboard = load_config(STARTER / "study.json")
+        storyboard["chapters"][0]["media_index"] = 2
+        with tempfile.TemporaryDirectory() as temp:
+            config = Path(temp) / "film.json"
+            config.write_text(json.dumps(storyboard), encoding="utf-8-sig")
+            output = Path(temp) / "renders" / "film.mp4"
+            result = run(ROOT / "tools/check_environment.py", "--config", config)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("chapters[0].media_index must be an integer from 0 to 1", result.stderr)
+            result = run(ROOT / "core/render/render_blockbuster.py", "--config", config, "--output", output)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("chapters[0].media_index must be an integer from 0 to 1", result.stderr)
+            self.assertFalse(output.parent.exists())
+
+    def test_rejects_invalid_storyboard_fields(self):
+        storyboard = load_config(STARTER / "study.json")
+        cases = [
+            ({"accent_rgb": [1, 2, 256]}, "accent_rgb"),
+            ({"opening_word": 5}, "opening_word"),
+            ({"slams": [{"text": "Test", "dark": "false"}]}, r"slams\[0\]\.dark"),
+            ({"slams": [{"text": "Test", "flash_media_index": -1}]}, r"slams\[0\]\.flash_media_index"),
+            ({"chapters": []}, "chapters"),
+            ({"climax_stamps": []}, "climax_stamps"),
+            ({"outro": {**storyboard["outro"], "media_index": True}}, r"outro\.media_index"),
+        ]
+        for fields, field in cases:
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, field):
+                validate_storyboard({**storyboard, **fields})
+
+    def test_preflight_decodes_local_jpegs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            (Path(temp) / "ridge.jpg").write_bytes(b"corrupt")
+            result = run(ROOT / "tools/check_environment.py", "--config", STARTER / "study.json", "--media", temp)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Invalid storyboard JPEG", result.stderr)
+            self.assertIn("ridge.jpg", result.stderr)
+
     def test_system_fonts_cover_the_neutral_starter(self):
         from fonts import storyboard_fonts
         from PIL import ImageFont
-        config = ROOT / "styles/blockbuster-promo-video/templates/study.json"
-        fonts = storyboard_fonts(json.loads(config.read_text()), Namespace(font_display=None, font_mono=None, font_cjk=None))
+        fonts = storyboard_fonts(load_config(STARTER / "study.json"), Namespace(font_display=None, font_mono=None, font_cjk=None))
         for font in fonts:
             self.assertIsNotNone(ImageFont.truetype(font, size=24).getmask("Field notes").getbbox())
 

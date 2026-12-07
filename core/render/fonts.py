@@ -3,17 +3,24 @@
 import os
 from pathlib import Path
 
-from fontTools.ttLib import TTFont
+from fontTools.ttLib import TTFont, TTLibError
 
 
 def select_font(role, override, paths, text):
     needed = {ord(c) for c in text if not c.isspace()}
     missing = set()
+    if override and not Path(override).is_file():
+        raise ValueError(f"--font-{role} file does not exist: {override}")
     for path in [override] if override else paths:
         if not Path(path).is_file():
             continue
-        with TTFont(path, fontNumber=0, lazy=True) as font:
-            missing = needed.difference(font.getBestCmap() or {})
+        try:
+            with TTFont(path, fontNumber=0, lazy=True) as font:
+                missing = needed.difference(font.getBestCmap() or {})
+        except (OSError, TTLibError) as exc:
+            if override:
+                raise ValueError(f"Cannot read --font-{role} file {path}: {exc}") from exc
+            continue
         if not missing:
             return str(path)
     detail = ", ".join(f"U+{code:04X}" for code in sorted(missing)[:8])
@@ -39,8 +46,9 @@ def storyboard_fonts(cfg, args):
         linux / "truetype/noto/NotoSansMono-Regular.ttf", linux / "truetype/dejavu/DejaVuSansMono.ttf",
         win / "consola.ttf", mac / "Menlo.ttc", display], "".join(mono_text))
     caption = select_font("cjk", args.font_cjk, [
-        linux / "opentype/noto/NotoSansCJK-Bold.ttc", linux / "truetype/droid/DroidSansFallbackFull.ttf",
-        win / "msyhbd.ttc", win / "simhei.ttf", mac / "PingFang.ttc",
+        linux / "opentype/noto/NotoSansCJK-Bold.ttc", linux / "opentype/noto/NotoSansCJK-Regular.ttc",
+        linux / "truetype/droid/DroidSansFallbackFull.ttf",
+        win / "msyhbd.ttc", win / "msyh.ttc", win / "simhei.ttf", mac / "PingFang.ttc",
         mac / "STHeiti Medium.ttc",
         display], "".join(caption_text))
     return display, mono, caption

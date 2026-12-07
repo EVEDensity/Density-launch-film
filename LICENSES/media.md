@@ -1,7 +1,7 @@
 # 影片素材来源
 
-工具包采用 [Apache 2.0](../LICENSE)。影片素材沿用各自来源的授权和署名条款。Density 发布片的素材来自广播档案，具体源文件和取帧位置记录在[原版分镜的 media 列表](../films/density-launch/launch-film.json)。Reel 01 的原片作者、3D 建模署名、素材映射和来源链接见[素材说明](../films/reel-01/SOURCES.md)。
+工具、文档和两张程序生成的练习 JPEG 随项目采用 Apache 2.0。 [许可证](../LICENSE)
 
-通过素材抓取工具取得的第三方图片，按对应来源页面的许可和署名要求使用。
+Density 发布片和 Reel 01 的素材来自 **Density | AI魔法师** 的广播档案，档案网站的 3D 建模由 Hi3D 制作。转载时保留作者署名并在发布平台 @ 作者。具体源文件、取帧位置和裁切记录随影片分镜保存。 [上游署名条款](https://github.com/EVEDensity/Density-List/blob/62c70ba59aab0adebf2537f92b9f30e30b079580/README.zh-CN.md#建模与转载署名) · [原版分镜](../films/density-launch/launch-film.json) · [Reel 01 素材映射](../films/reel-01/SOURCES.md)
 
-通用练习分镜的两张抽象线条 JPEG 在本项目中用程序绘制，随工具包采用 Apache 2.0。素材工具下载的图片与逐项署名写在同一个目录的 credits.json 中。
+抓取工具将第三方图片的来源与署名写入同目录的 `credits.json`。选用或分发时按每张图的来源条款保留相应记录。 [素材流程](../DIRECTOR.md#prepare-media)
