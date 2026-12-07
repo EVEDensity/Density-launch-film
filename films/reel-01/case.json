@@ -1,0 +1,29 @@
+{
+  "id": "reel-01",
+  "illustration": "films/reel-01/media/01-return-wide.jpg",
+  "caption": "档案源图 · 泳池拱廊",
+  "style": "blockbuster-promo-video",
+  "title": "照片快切 · 胶囊轮播",
+  "en": "Photo montage · rotating capsule",
+  "look": "大字快切后，胶囊里的照片持续轮换，标题和署名停在原位。",
+  "inputs": "一组照片或几段视频",
+  "tags": [
+    "年度回顾",
+    "回顾",
+    "照片",
+    "视频",
+    "蒙太奇",
+    "recap",
+    "montage",
+    "Reel 01"
+  ],
+  "storyboard": "films/reel-01/launch-film.json",
+  "preview_sec": [
+    48,
+    54
+  ],
+  "prompt": "按 Reel 01 做，保留胶囊内连续换图，把素材换成我的。",
+  "credits": [
+    "films/reel-01/SOURCES.md"
+  ]
+}

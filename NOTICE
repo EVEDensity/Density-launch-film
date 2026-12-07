@@ -1,6 +1,11 @@
-Density Launch Film
+Density-video
 Copyright 2026 EVEDensity
 
 Apache License 2.0 covers the Density tools, Skill, documentation and
 generic storyboard and practice assets distributed with the toolkit.
 Film-specific materials follow their respective source terms.
+
+Three.js r128 is distributed under its own MIT license, included at
+styles/bauhaus-3d-reel/templates/vendor/THREE-LICENSE.
+The Bauhaus engine and score were adapted from the supplied
+bauhaus-3d-reel-module.zip, which did not include a license for those files.

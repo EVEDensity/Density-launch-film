@@ -22,7 +22,7 @@ from photos import read_photo
 from storyboard import load_config, media_entries
 
 
-UA = "DensityLaunchFilm/1.1 (https://github.com/EVEDensity/Density-launch-film; https://github.com/EVEDensity)"
+UA = "DensityVideo/1.1 (https://github.com/EVEDensity/Density-video; https://github.com/EVEDensity)"
 
 
 def request(url):

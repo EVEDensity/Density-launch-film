@@ -1,0 +1,34 @@
+{
+  "id": "bauhaus-3d-reel",
+  "name": "Bauhaus 3D Reel",
+  "aliases": [
+    "Bauhaus",
+    "包豪斯",
+    "几何动效"
+  ],
+  "look": "字形、三维几何、Logo 粒子与数据网格",
+  "inputs": [
+    "logo",
+    "数字",
+    "数据",
+    "grid"
+  ],
+  "scores": {
+    "original": "A · 原配乐",
+    "groove": "C · 切分低音与鼓边声"
+  },
+  "templates": [
+    "templates/study.json",
+    "templates/brand-reveal.json",
+    "templates/project-recap.json"
+  ],
+  "requirements": "requirements-bauhaus.txt",
+  "resources": [
+    "STYLE.md",
+    "templates/reel.schema.json",
+    "templates/showreel_engine.html",
+    "templates/media/demo-mark.png",
+    "templates/vendor/three.min.js",
+    "templates/vendor/THREE-LICENSE"
+  ]
+}

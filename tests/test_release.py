@@ -13,10 +13,13 @@ from zipfile import ZipFile
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-SKILL = ROOT / "plugin/skills/density-launch-film"
+SKILL = ROOT / "plugin/skills/density-video"
 STARTER = ROOT / "styles/blockbuster-promo-video/templates"
 sys.path.insert(0, str(ROOT / "tools"))
 import fetch_media
+from case_catalog import read_catalog, search, select_case
+from render_bauhaus_3d import build_preview
+from bauhaus import STYLE as BAUHAUS_STYLE, TEMPLATE as BAUHAUS_TEMPLATES, frame_edges, reel_config
 from storyboard import Timeline, load_config, media_entries, validate_storyboard
 
 
@@ -37,7 +40,7 @@ class DistributionTests(unittest.TestCase):
             "source": "archive",
             "url": f"{manifest['repository']}/releases/download/v{version}/{SKILL.name}-plugin-v{version}.zip",
         })
-        with patch.dict("os.environ", {"DENSITY_FILM_ROOT": ""}):
+        with patch.dict("os.environ", {"DENSITY_VIDEO_ROOT": "", "DENSITY_FILM_ROOT": ""}):
             result = run(SKILL / "scripts/locate_project.py")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(Path(result.stdout.strip()).samefile(ROOT))
@@ -54,18 +57,39 @@ class DistributionTests(unittest.TestCase):
                 for relative in ("SKILL.md", "runtime/NOTICE", "runtime/LICENSE", "runtime/DIRECTOR.md",
                                  "runtime/core/render/clips.py",
                                  "runtime/tools/make_film.py",
+                                 "runtime/tools/render_bauhaus_3d.py",
+                                 "runtime/requirements-bauhaus.txt",
+                                 "runtime/styles/bauhaus-3d-reel/templates/media/demo-mark.png",
+                                 "runtime/styles/bauhaus-3d-reel/templates/vendor/THREE-LICENSE",
                                  "runtime/styles/blockbuster-promo-video/templates/storyboard.schema.json"):
                     self.assertIn(f"{SKILL.name}/{relative}", members)
-                self.assertFalse(any("films" in member.split("/") or member.endswith(".mp4") for member in members))
+                self.assertFalse(any({"renders", "candidate-media"} & set(member.split("/")) for member in members))
+                index = json.loads(archive.read(f"{SKILL.name}/runtime/styleboard/catalog.json"))
+                for case in index["cases"].values():
+                    story_path = f"{SKILL.name}/runtime/{case['storyboard']}"
+                    story = json.loads(archive.read(story_path))
+                    for item in media_entries(story.get("media", [])) if "media" in story else ():
+                        self.assertIn(f"{story_path.rsplit('/', 1)[0]}/media/{item.filename}", members)
+                selected_configs = {case["storyboard"] for case in index["cases"].values()}
+                for member in members:
+                    if "/films/" in member and member.endswith("/launch-film.json"):
+                        self.assertIn(member.split("/runtime/", 1)[1], selected_configs)
                 runtime_script = archive.read(f"{SKILL.name}/runtime/core/render/clips.py")
                 self.assertEqual(runtime_script, (ROOT / "core/render/clips.py").read_bytes().replace(b"\r\n", b"\n"))
                 self.assertIn(b"](runtime/DIRECTOR.md)", archive.read(f"{SKILL.name}/SKILL.md"))
                 archive.extractall(temp)
             installed = Path(temp) / SKILL.name
-            with patch.dict("os.environ", {"DENSITY_FILM_ROOT": ""}):
+            with patch.dict("os.environ", {"DENSITY_VIDEO_ROOT": "", "DENSITY_FILM_ROOT": ""}):
                 result = run(installed / "scripts/locate_project.py", cwd=temp)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertTrue(Path(result.stdout.strip()).samefile(installed / "runtime"))
+            for override in ("DENSITY_VIDEO_ROOT", "DENSITY_FILM_ROOT"):
+                with self.subTest(override=override), patch.dict(
+                    "os.environ", {"DENSITY_VIDEO_ROOT": "", "DENSITY_FILM_ROOT": "", override: str(ROOT)}
+                ):
+                    result = run(installed / "scripts/locate_project.py", cwd=temp)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertTrue(Path(result.stdout.strip()).samefile(ROOT))
             scripts = ("core/render/render_blockbuster.py", "tools/check_environment.py", "tools/fetch_media.py",
                        "tools/make_film.py", "tools/smoke_test.py", "tools/verify_render.py")
             for script in scripts:
@@ -92,9 +116,25 @@ class DistributionTests(unittest.TestCase):
             with Image.open(board.parent / target) as im:
                 im.load()
 
+    def test_case_choice_depends_on_material_and_score(self):
+        catalog = read_catalog()
+        def shortlist(brief):
+            return [case["id"] for case in search(catalog, brief)]
+        self.assertEqual(shortlist("有照片和几段视频，要做年度回顾")[0], "reel-01")
+        self.assertEqual(set(shortlist("只有 Logo 和季度数字")[:2]), {"brand-reveal", "project-recap"})
+        self.assertEqual(set(shortlist("年度回顾")[:2]), {"project-recap", "reel-01"})
+        case, _ = select_case(catalog, "brand-reveal", "groove")
+        self.assertTrue(case["storyboard"].endswith("/brand-reveal.json"))
+        with self.assertRaises(ValueError):
+            select_case(catalog, "reel-01", "groove")
+
     def test_shipped_images_decode(self):
-        for config in [*ROOT.glob("films/*/launch-film.json"), *ROOT.glob("styles/*/templates/study.json")]:
-            _, entries = validate_storyboard(load_config(config))
+        for config in [*ROOT.glob("films/*/launch-film.json"), STARTER / "study.json"]:
+            storyboard = load_config(config)
+            if storyboard.get("style") == BAUHAUS_STYLE:
+                reel_config(storyboard, config.parent)
+                continue
+            _, entries = validate_storyboard(storyboard)
             for entry in entries:
                 path = config.parent / "media" / entry.filename
                 if entry.format == "jpg":
@@ -103,6 +143,57 @@ class DistributionTests(unittest.TestCase):
                         im.load()
                 else:
                     self.assertTrue(path.is_file(), path)
+
+
+class BauhausTests(unittest.TestCase):
+    def test_custom_shots_compile_to_contiguous_frames_in_storyboard_order(self):
+        source = {"style": BAUHAUS_STYLE, "brand_word": "DENSITY", "fps": 30, "rhythm": "exact",
+                  "shots": [{"scene": "grid", "duration_sec": 2.55}, {"scene": "flow", "duration_sec": 3.4},
+                            {"scene": "grid", "duration_sec": 4.05}],
+                  "grid_values": [0, 35, 25], "end_mode": "hold"}
+        reel = reel_config(source)
+        self.assertEqual(frame_edges(reel), (0, 76, 178, 300))
+        self.assertEqual([shot["scene"] for shot in reel["timeline"]], ["grid", "flow", "grid"])
+        self.assertEqual(reel["grid_values"], [0, 35, 25])
+        self.assertEqual(reel["end_mode"], "hold")
+        with self.assertRaisesRegex(ValueError, "must match the sum"):
+            reel_config({**source, "duration_sec": 12})
+        with self.assertRaisesRegex(ValueError, "grid_values requires"):
+            reel_config({**source, "shots": [{"scene": "end", "duration_sec": 10}]})
+
+    def test_logo_is_embedded_and_resolved_relative_to_the_storyboard(self):
+        storyboard = BAUHAUS_TEMPLATES / "brand-reveal.json"
+        reel = reel_config(load_config(storyboard), storyboard.parent)
+        self.assertTrue(reel["logo_data"].startswith("data:image/png;base64,"))
+        self.assertEqual(frame_edges(reel), (0, 109, 273, 382, 464, 627, 736))
+        with tempfile.TemporaryDirectory() as temp:
+            with self.assertRaisesRegex(ValueError, "logo_png"):
+                reel_config(load_config(storyboard), Path(temp))
+
+    def test_beat_cuts_and_action_cues_share_the_timeline(self):
+        reel = reel_config({"style": BAUHAUS_STYLE, "brand_word": "DENSITY", "fps": 60, "bpm": 120,
+                            "shots": [{"scene": "type", "duration_sec": 1.8}, {"scene": "form", "beats": 6},
+                                      {"scene": "grid", "beats": 8}, {"scene": "end", "beats": 4}]})
+        self.assertEqual(frame_edges(reel), (0, 105, 285, 525, 648))
+        for shot in reel["timeline"]:
+            frames = [frame for frame, _ in shot["cues"]]
+            self.assertEqual((frames[0], frames[-1]), (shot["start"], shot["end"]))
+            self.assertEqual(frames, sorted(set(frames)))
+            for frame in frames[1:-1]:
+                self.assertLessEqual(abs(frame - round(frame / 7.5) * 7.5), 0.5)
+
+    def test_installed_preview_needs_no_network_and_escapes_storyboard_text(self):
+        with tempfile.TemporaryDirectory() as temp:
+            preview = Path(temp) / "preview.html"
+            config = reel_config({"style": BAUHAUS_STYLE, "brand_word": "DENSITY", "hud_title": "</script>"})
+            build_preview(config, preview)
+            html = preview.read_text(encoding="utf-8")
+            self.assertNotIn('<script src=', html)
+            self.assertNotIn('/*__THREE_SOURCE__*/', html)
+            self.assertIn(r'"hud_title": "\u003c/script>"', html)
+        for fields in ({"duration_sec": 21}, {"fps": False}, {"theme": "unknown"}, {"brand_word": " "}):
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                reel_config({**config, **fields})
 
 
 class PreflightTests(unittest.TestCase):

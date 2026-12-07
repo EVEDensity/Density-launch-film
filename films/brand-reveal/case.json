@@ -1,0 +1,24 @@
+{
+  "id": "brand-reveal",
+  "illustration": "styles/bauhaus-3d-reel/templates/media/demo-mark.png",
+  "caption": "示例输入 · 用于粒子揭晓的透明标记",
+  "style": "bauhaus-3d-reel",
+  "title": "几何动效 · Logo 揭晓",
+  "en": "Geometry · logo reveal",
+  "look": "粒子先聚成 Logo，片尾整行 MOTION 从颗粒和短暂的横向错位中收稳。红圆占据第二个 O 的位置，外圈扩散后淡出。A/C 可在同一段画面上试听。",
+  "inputs": "品牌名和透明 Logo PNG，可先用内置示例",
+  "tags": [
+    "品牌揭晓",
+    "品牌",
+    "logo",
+    "揭晓",
+    "brand",
+    "reveal"
+  ],
+  "storyboard": "styles/bauhaus-3d-reel/templates/brand-reveal.json",
+  "preview_sec": [
+    6.5,
+    12.266667
+  ],
+  "prompt": "按 brand-reveal 做，用 C 版节奏揭晓我的 Logo。"
+}

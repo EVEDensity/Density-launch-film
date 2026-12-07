@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bauhaus 3D Reel Config",
+  "type": "object",
+  "required": [
+    "style",
+    "brand_word"
+  ],
+  "properties": {
+    "style": {
+      "const": "bauhaus-3d-reel"
+    },
+    "brand_word": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 12,
+      "default": "DENSITY"
+    },
+    "type_word_1": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10,
+      "default": "GRID"
+    },
+    "type_word_2": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10,
+      "default": "FORM"
+    },
+    "flow_word": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8,
+      "default": "FLOW"
+    },
+    "hud_title": {
+      "type": "string",
+      "maxLength": 48,
+      "default": "DENSITY REEL - 2026"
+    },
+    "end_subtitle_left": {
+      "type": "string",
+      "maxLength": 48,
+      "default": "SHOWREEL - 2026"
+    },
+    "end_subtitle_right": {
+      "type": "string",
+      "maxLength": 48,
+      "default": "TYPE / FORM / GRID / FLOW / LIGHT"
+    },
+    "theme": {
+      "type": "string",
+      "enum": [
+        "bauhaus_classic",
+        "industrial_red",
+        "cobalt_tech"
+      ],
+      "default": "bauhaus_classic"
+    },
+    "bpm": {
+      "type": "number",
+      "minimum": 90,
+      "maximum": 160,
+      "default": 132
+    },
+    "duration_sec": {
+      "type": "number",
+      "minimum": 10,
+      "maximum": 20,
+      "default": 15
+    },
+    "fps": {
+      "type": "integer",
+      "enum": [
+        30,
+        60
+      ],
+      "default": 60
+    },
+    "shots": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 40,
+      "description": "Ordered shots. Use beats or seconds per shot. Total length is 10 to 20 seconds.",
+      "items": {
+        "type": "object",
+        "required": ["scene"],
+        "oneOf": [
+          { "required": ["beats"] },
+          { "required": ["duration_sec"] }
+        ],
+        "properties": {
+          "scene": { "enum": ["type", "form", "grid", "flow", "light", "end"] },
+          "duration_sec": { "type": "number", "minimum": 0.5, "maximum": 20 },
+          "beats": { "type": "number", "minimum": 1, "maximum": 52, "multipleOf": 0.5 }
+        }
+      }
+    },
+    "rhythm": { "enum": ["beat", "exact"], "default": "beat" },
+    "end_mode": { "enum": ["loop", "hold"], "default": "loop" },
+    "end_artwork": { "enum": ["auto", "kinetic-type", "motion-lockup"], "default": "auto" },
+    "logo_png": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Transparent PNG resolved relative to the storyboard. Used in light and end shots."
+    },
+    "grid_values": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 12,
+      "items": { "type": "number", "minimum": 0, "maximum": 1000000000000 },
+      "description": "Data columns shown by grid shots in the order supplied."
+    }
+  }
+}

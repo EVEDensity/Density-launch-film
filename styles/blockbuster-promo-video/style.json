@@ -1,0 +1,31 @@
+{
+  "id": "blockbuster-promo-video",
+  "name": "Blockbuster 五幕发布片",
+  "aliases": [
+    "Blockbuster",
+    "五幕",
+    "胶囊"
+  ],
+  "look": "大字遮罩、节拍标题和胶囊片尾",
+  "inputs": [
+    "照片",
+    "视频",
+    "实拍",
+    "photo",
+    "clip"
+  ],
+  "scores": {
+    "original": "Original · 原配乐",
+    "archive": "Archive · 磁带声与四音主题"
+  },
+  "templates": [
+    "templates/study.json"
+  ],
+  "requirements": "requirements.txt",
+  "resources": [
+    "STYLE.md",
+    "templates/storyboard.schema.json",
+    "templates/media/grain.jpg",
+    "templates/media/ridge.jpg"
+  ]
+}

@@ -1,19 +1,19 @@
 {
-  "name": "density-film",
+  "name": "density-video",
   "owner": {
     "name": "EVEDensity"
   },
   "plugins": [
     {
-      "name": "density-launch-film",
+      "name": "density-video",
       "source": {
         "source": "archive",
-        "url": "https://github.com/EVEDensity/Density-launch-film/releases/download/v2.2.0/density-launch-film-plugin-v2.2.0.zip"
+        "url": "https://github.com/EVEDensity/Density-video/releases/download/v3.0.0/density-video-plugin-v3.0.0.zip"
       },
-      "description": "Create five-act films from JPEGs, MP4 clips and a JSON storyboard."
+      "description": "Create Blockbuster films and procedural Bauhaus 3D reels."
     }
   ],
   "metadata": {
-    "description": "Density Launch Film and its film production tools."
+    "description": "Density-video and its film production tools."
   }
 }

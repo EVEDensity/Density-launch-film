@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DENSITY // 3D Bauhaus Motion Showreel (Three.js + WebGL2)</title>
+  <script>/*__THREE_SOURCE__*/</script>
+  <style>
+    :root {
+      --bg: #08080a;
+      --panel: #111216;
+      --border: #23252d;
+      --text: #f2efe7;
+      --muted: #8b8982;
+      --red: #e8301c;
+      --blue: #183af0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      gap: 14px;
+      overflow-x: hidden;
+    }
+    .shell {
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      letter-spacing: 0.12em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--red);
+      box-shadow: 0 0 12px rgba(232, 48, 28, 0.7);
+    }
+    .brand strong { color: var(--text); font-weight: 700; }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    button {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 13px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      font-family: inherit;
+    }
+    button:hover { border-color: #464957; background: #191b22; }
+    button.primary {
+      background: var(--red);
+      border-color: var(--red);
+      color: #fff;
+    }
+    button.primary:hover { background: #ff422e; }
+    button.active {
+      border-color: var(--red);
+      color: #fff;
+      background: rgba(232, 48, 28, 0.18);
+    }
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #0b0b0d;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+    #stageCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .controls {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .scrub-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .time-readout {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: var(--text);
+      min-width: 96px;
+    }
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--red);
+      height: 5px;
+      cursor: pointer;
+    }
+    .acts-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .act-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .act-pills button {
+      padding: 5px 10px;
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .status-note {
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <strong id="brandLabel"></strong>
+        <span id="formatLabel"></span>
+      </div>
+      <div class="actions">
+        <button id="btnPlay" type="button">Pause</button>
+        <button id="btnReplay" type="button">Replay</button>
+        <audio id="score" src="score.wav" preload="none" loop></audio>
+        <button id="btnAudio" type="button">Audio: Off</button>
+      </div>
+    </div>
+
+    <div class="stage-wrap">
+      <canvas id="stageCanvas" width="1280" height="720"></canvas>
+    </div>
+
+    <div class="controls">
+      <div class="scrub-row">
+        <span id="timeReadout" class="time-readout">00.00s / 15.0s</span>
+        <input id="scrubber" type="range" min="0" max="15" step="0.01" value="0" aria-label="Timeline scrubber" />
+      </div>
+      <div class="acts-row">
+        <div class="act-pills" id="actPills"></div>
+        <div id="statusNote" class="status-note">Space: Play/Pause · Click any act to jump</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.__REEL_CONFIG__ = window.__REEL_CONFIG__ || /*__CONFIG_JSON__*/ {
+      "brand_word": "DENSITY",
+      "type_word_1": "GRID",
+      "type_word_2": "FORM",
+      "flow_word": "FLOW",
+      "hud_title": "DENSITY REEL - 2026",
+      "end_subtitle_left": "SHOWREEL - 2026",
+      "end_subtitle_right": "TYPE / FORM / GRID / FLOW / LIGHT",
+      "theme": "bauhaus_classic",
+      "bpm": 132,
+      "duration_sec": 15,
+      "fps": 60
+    } /*__END_CONFIG__*/;
+  </script>
+  <script>
+    (async () => {
+      const W = 1280;
+      const H = 720;
+      const CFG = window.__REEL_CONFIG__ || {};
+      const DURATION = Number(CFG.duration_sec) || 15.0;
+      const BRAND_WORD = (CFG.brand_word || 'DENSITY').toUpperCase();
+      const WORD_1 = (CFG.type_word_1 || 'GRID').toUpperCase();
+      const WORD_2 = (CFG.type_word_2 || 'FORM').toUpperCase();
+      const FLOW_WORD = (CFG.flow_word || 'FLOW').toUpperCase();
+      const HUD_TITLE = CFG.hud_title ?? 'DENSITY REEL - 2026';
+      const END_LEFT = CFG.end_subtitle_left ?? 'SHOWREEL - 2026';
+      const END_RIGHT = CFG.end_subtitle_right ?? 'TYPE / FORM / GRID / FLOW / LIGHT';
+      const FPS = CFG.fps;
+      const BEAT_FRAMES = FPS * 60 / CFG.bpm;
+      const SHOTS = CFG.timeline;
+      const LOOP = CFG.end_mode === 'loop';
+      const LAST_FRAME = SHOTS[SHOTS.length - 1].end - 1;
+      const logo = CFG.logo_data ? new Image() : null;
+      let logoWidth;
+      let logoHeight;
+      if (logo) {
+        logo.src = CFG.logo_data;
+        await logo.decode();
+        const scale = Math.min(760 / logo.width, 172 / logo.height);
+        logoWidth = logo.width * scale;
+        logoHeight = logo.height * scale;
+      }
+      const themes = {
+        bauhaus_classic: ['#f2efe7', '#0b0b0d', '#e8301c', '#183af0'],
+        industrial_red: ['#f2efe9', '#0a0b0e', '#ff3b1f', '#4e525e'],
+        cobalt_tech: ['#f3f5f8', '#080b12', '#2e5bff', '#86a6ff']
+      };
+      const [paper, ink, accent, secondary] = themes[CFG.theme];
+      const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+      const rgba = (hex, opacity) => 'rgba(' + rgb(hex).join(',') + ',' + opacity + ')';
+      const glsl = hex => 'vec3(' + rgb(hex).map(x => (x / 255).toFixed(5)).join(',') + ')';
+      const colors = [accent, secondary, paper].map(hex => rgb(hex).map(x => x / 255));
+      document.documentElement.style.setProperty('--red', accent);
+      document.getElementById('brandLabel').textContent = BRAND_WORD;
+      document.getElementById('formatLabel').textContent = 'Bauhaus 3D · ' + DURATION + 's · ' + FPS + ' fps';
+      let seed = 202612;
+      const random = () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+
+      const stageCanvas = document.getElementById('stageCanvas');
+      const ctx = stageCanvas.getContext('2d');
+
+      // Offscreen WebGL renderer (Three.js)
+      const glCanvas = document.createElement('canvas');
+      glCanvas.width = W;
+      glCanvas.height = H;
+      const renderer = new THREE.WebGLRenderer({
+        canvas: glCanvas,
+        antialias: true,
+        alpha: false,
+        preserveDrawingBuffer: true
+      });
+      renderer.setSize(W, H, false);
+      renderer.setPixelRatio(1);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      // Utility easing
+      const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+      const smoothstep = (e0, e1, x) => {
+        const t = clamp((x - e0) / (e1 - e0));
+        return t * t * (3 - 2 * t);
+      };
+      const easeOutExpo = (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * clamp(t)));
+      const easeInOutCubic = (t) => {
+        t = clamp(t);
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      };
+
+      // =========================================================================
+      // SCENE 1: 01 - FORM (GLSL 5-Shape SDF Raymarching + Floor Shadow + Rings)
+      // =========================================================================
+      const sdfScene = new THREE.Scene();
+      const sdfCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+      const sdfUniforms = {
+        uLocalT: { value: 0 },
+        uPulse: { value: 0 },
+        uRes: { value: new THREE.Vector2(W, H) }
+      };
+
+      const sdfMat = new THREE.ShaderMaterial({
+        uniforms: sdfUniforms,
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = vec4(position.xy, 0.0, 1.0);
+          }
+        `,
+        fragmentShader: `
+          precision highp float;
+          uniform float uLocalT;
+          uniform float uPulse;
+          uniform vec2 uRes;
+          varying vec2 vUv;
+
+          mat2 rot(float a) {
+            float c = cos(a), s = sin(a);
+            return mat2(c, -s, s, c);
+          }
+
+          float smin(float a, float b, float k) {
+            float h = max(k - abs(a - b), 0.0) / k;
+            return min(a, b) - h * h * k * 0.25;
+          }
+
+          float sdSphere(vec3 p, float r) { return length(p) - r; }
+
+          float sdRoundBox(vec3 p, vec3 b, float r) {
+            vec3 q = abs(p) - b;
+            return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r;
+          }
+
+          float sdTorus(vec3 p, vec2 t) {
+            vec2 q = vec2(length(p.xz) - t.x, p.y);
+            return length(q) - t.y;
+          }
+
+          float sdOctahedron(vec3 p, float s) {
+            p = abs(p);
+            return (p.x + p.y + p.z - s) * 0.57735027;
+          }
+
+          float sdMeta(vec3 p, float t) {
+            float d = sdSphere(p, 0.52);
+            d = smin(d, sdSphere(p - vec3(cos(t*2.1)*0.62, sin(t*2.4)*0.45, sin(t*1.8)*0.45), 0.44), 0.35);
+            d = smin(d, sdSphere(p - vec3(-cos(t*1.9)*0.58, -sin(t*2.1)*0.42, cos(t*1.7)*0.48), 0.42), 0.35);
+            d = smin(d, sdSphere(p - vec3(sin(t*1.6)*0.42, cos(t*2.6)*0.55, -sin(t*2.0)*0.40), 0.38), 0.35);
+            return d;
+          }
+
+          float mapObj(vec3 p, float lt) {
+            vec3 q = p;
+            q.xz *= rot(lt * 1.15);
+            q.xy *= rot(lt * 0.72);
+
+            float d0 = sdSphere(q, 0.96);
+            float d1 = sdRoundBox(q, vec3(0.68), 0.14);
+            float d2 = sdTorus(q.xzy, vec2(0.76, 0.30));
+            float d3 = sdOctahedron(q, 1.24);
+            float d4 = sdMeta(q, lt);
+
+            // 5-stage smooth morph across lt in [0, 3.6]
+            float w1 = smoothstep(0.45, 0.85, lt);
+            float w2 = smoothstep(1.25, 1.65, lt);
+            float w3 = smoothstep(2.00, 2.40, lt);
+            float w4 = smoothstep(2.75, 3.15, lt);
+
+            float d = mix(d0, d1, w1);
+            d = mix(d, d2, w2);
+            d = mix(d, d3, w3);
+            d = mix(d, d4, w4);
+            return d;
+          }
+
+          vec3 getAlbedo(float lt) {
+            vec3 cRed = ${glsl(accent)};
+            vec3 cBlue = ${glsl(secondary)};
+            vec3 cGrey = vec3(0.78, 0.77, 0.75);
+            float w2 = smoothstep(1.25, 1.65, lt);
+            float w3 = smoothstep(2.00, 2.40, lt);
+            float w4 = smoothstep(2.75, 3.15, lt);
+            vec3 col = mix(cRed, cBlue, w2);
+            col = mix(col, cGrey, w3);
+            col = mix(col, cRed, w4);
+            return col;
+          }
+
+          vec3 calcNormal(vec3 p, float lt) {
+            vec2 e = vec2(0.004, 0.0);
+            return normalize(vec3(
+              mapObj(p + e.xyy, lt) - mapObj(p - e.xyy, lt),
+              mapObj(p + e.yxy, lt) - mapObj(p - e.yxy, lt),
+              mapObj(p + e.yyx, lt) - mapObj(p - e.yyx, lt)
+            ));
+          }
+
+          void main() {
+            vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;
+            float lt = uLocalT;
+
+            // Camera
+            float zoomIn = smoothstep(3.2, 3.6, lt);
+            float swing = sin(lt * 1.9);
+            vec3 ro = vec3(0.18 * swing * (1.0 - zoomIn), 0.28, 3.35 - zoomIn * 1.55 - uPulse * 0.22);
+            vec3 rd = normalize(vec3(uv, -1.55));
+
+            // Background dark obsidian + subtle perspective floor grid
+            vec3 col = vec3(0.043, 0.045, 0.055) * (1.0 - 0.35 * length(uv));
+
+            // Ray-plane floor intersection at y = -1.25
+            float tFloor = (-1.25 - ro.y) / rd.y;
+            if (tFloor > 0.0 && tFloor < 18.0) {
+              vec3 fp = ro + rd * tFloor;
+              vec2 g = abs(fract(fp.xz * 0.75 - 0.5) - 0.5) / fwidth(fp.xz * 0.75);
+              float line = 1.0 - min(min(g.x, g.y), 1.0);
+              float fade = exp(-tFloor * 0.16);
+              // Soft radial shadow under floating 3D object
+              float sh = smoothstep(0.25, 1.55, length(fp.xz));
+              col = mix(col, vec3(0.14, 0.15, 0.19), line * 0.28 * fade);
+              col *= (0.45 + 0.55 * sh);
+            }
+
+            // Raymarch SDF object
+            float t = 0.0;
+            bool hit = false;
+            for (int i = 0; i < 64; i++) {
+              vec3 p = ro + rd * t;
+              float d = mapObj(p, lt);
+              if (d < 0.002) { hit = true; break; }
+              if (t > 8.0) break;
+              t += d * 0.9;
+            }
+
+            if (hit) {
+              vec3 p = ro + rd * t;
+              vec3 n = calcNormal(p, lt);
+              vec3 v = -rd;
+              vec3 baseCol = getAlbedo(lt);
+
+              vec3 l1 = normalize(vec3(0.65, 0.85, 0.75));
+              vec3 l2 = normalize(vec3(-0.85, -0.2, 0.45));
+              float diff1 = max(dot(n, l1), 0.0);
+              float diff2 = max(dot(n, l2), 0.0);
+              vec3 h1 = normalize(l1 + v);
+              float isMatte = smoothstep(2.0, 2.4, lt) * (1.0 - smoothstep(2.75, 3.15, lt));
+              float specPow = mix(36.0, 10.0, isMatte);
+              float specAmt = mix(0.85, 0.18, isMatte);
+              float spec = pow(max(dot(n, h1), 0.0), specPow) * specAmt;
+              float fres = pow(1.0 - max(dot(n, v), 0.0), 3.2);
+
+              col = baseCol * (0.16 + 0.92 * diff1 + 0.20 * diff2) + vec3(1.0) * spec + vec3(0.35, 0.45, 0.85) * fres * 0.25;
+            }
+
+            // 3D tilted dashed orbital rings around the object (active during lt 0.6..2.8)
+            float ringVis = smoothstep(0.55, 0.85, lt) * (1.0 - smoothstep(2.75, 3.1, lt));
+            if (ringVis > 0.01) {
+              for (int rIdx = 0; rIdx < 2; rIdx++) {
+                vec3 rn = normalize(rIdx == 0
+                  ? vec3(sin(lt * 0.7) * 0.55, 0.72, cos(lt * 0.7) * 0.45)
+                  : vec3(-cos(lt * 0.6) * 0.65, 0.45, sin(lt * 0.6) * 0.60));
+                float denom = dot(rd, rn);
+                if (abs(denom) > 0.001) {
+                  float tr = -dot(ro, rn) / denom;
+                  if (tr > 0.0 && (!hit || tr < t)) {
+                    vec3 rp = ro + rd * tr;
+                    float rad = length(rp);
+                    float ringMask = 1.0 - smoothstep(0.006, 0.022, abs(rad - 1.46));
+                    float ang = atan(rp.y, rp.x) + lt * (rIdx == 0 ? 1.4 : -1.1);
+                    float dash = step(0.0, sin(ang * 14.0));
+                    col = mix(col, vec3(0.92, 0.91, 0.88), ringMask * dash * 0.85 * ringVis);
+                  }
+                }
+              }
+            }
+
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      });
+      sdfScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), sdfMat));
+
+      // =========================================================================
+      // SCENE 2: 02 - GRID (2D Bauhaus Flip -> REAL 3D Extruded Tile Matrix!)
+      // =========================================================================
+      const gridScene = new THREE.Scene();
+      gridScene.background = new THREE.Color(paper);
+      const gridCam = new THREE.PerspectiveCamera(40, W / H, 0.1, 100);
+
+      const ambLight = new THREE.AmbientLight(0xffffff, 0.58);
+      gridScene.add(ambLight);
+      const dirLight = new THREE.DirectionalLight(0xfffaf0, 0.92);
+      dirLight.position.set(8, 16, 9);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 2048;
+      dirLight.shadow.mapSize.height = 2048;
+      dirLight.shadow.camera.near = 2;
+      dirLight.shadow.camera.far = 36;
+      const sc = 11;
+      dirLight.shadow.camera.left = -sc;
+      dirLight.shadow.camera.right = sc;
+      dirLight.shadow.camera.top = sc;
+      dirLight.shadow.camera.bottom = -sc;
+      dirLight.shadow.bias = -0.0008;
+      gridScene.add(dirLight);
+
+      // Floor plane catching crisp shadows
+      const gridFloor = new THREE.Mesh(
+        new THREE.PlaneGeometry(40, 40),
+        new THREE.MeshStandardMaterial({ color: 0x0e0f13, roughness: 0.9 })
+      );
+      gridFloor.rotation.x = -Math.PI / 2;
+      gridFloor.position.y = -0.02;
+      gridFloor.receiveShadow = true;
+      gridScene.add(gridFloor);
+
+      // Shared materials
+      const mBone = new THREE.MeshStandardMaterial({ color: paper, roughness: 0.42, metalness: 0.05 });
+      const mBlack = new THREE.MeshStandardMaterial({ color: 0x111216, roughness: 0.45, metalness: 0.1 });
+      const mRed = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.32, metalness: 0.05 });
+      const mBlue = new THREE.MeshStandardMaterial({ color: secondary, roughness: 0.35, metalness: 0.08 });
+
+      // Extruded wedge (right triangle) & quarter-circle geometries
+      const triShape = new THREE.Shape();
+      triShape.moveTo(-0.46, -0.46);
+      triShape.lineTo(0.46, -0.46);
+      triShape.lineTo(-0.46, 0.46);
+      triShape.closePath();
+      const triGeo = new THREE.ExtrudeGeometry(triShape, { depth: 1, bevelEnabled: false });
+      triGeo.rotateX(Math.PI / 2);
+
+      const qShape = new THREE.Shape();
+      qShape.moveTo(-0.46, -0.46);
+      qShape.lineTo(0.46, -0.46);
+      qShape.absarc(-0.46, -0.46, 0.92, 0, Math.PI / 2, false);
+      qShape.closePath();
+      const qGeo = new THREE.ExtrudeGeometry(qShape, { depth: 1, bevelEnabled: false, curveSegments: 24 });
+      qGeo.rotateX(Math.PI / 2);
+
+      const boxGeo = new THREE.BoxGeometry(0.95, 1, 0.95);
+      const cylGeo = new THREE.CylinderGeometry(0.36, 0.36, 1, 28);
+      const halfCylGeo = new THREE.CylinderGeometry(0.40, 0.40, 1, 24, 1, false, 0, Math.PI);
+
+      const COLS = 11;
+      const ROWS = 7;
+      const gridTiles = [];
+      const gridGroup = new THREE.Group();
+      gridScene.add(gridGroup);
+
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const x = c - (COLS - 1) / 2;
+          const z = r - (ROWS - 1) / 2;
+          const sr = Math.abs(r - Math.floor(ROWS / 2));
+          const scIdx = Math.abs(c - Math.floor(COLS / 2));
+          const isCenter = (sr === 0 && scIdx === 0);
+
+          const tileGroup = new THREE.Group();
+          tileGroup.position.set(x, 0, z);
+
+          // Base plinth
+          const baseMat = isCenter ? mBone : ((sr + scIdx) % 3 === 0 ? mBlack : ((sr * 2 + scIdx) % 4 === 0 ? mBlue : mBone));
+          const baseMesh = new THREE.Mesh(boxGeo, baseMat);
+          baseMesh.castShadow = true;
+          baseMesh.receiveShadow = true;
+          tileGroup.add(baseMesh);
+
+          // Top Bauhaus geometric relief piece
+          let topGeo = cylGeo;
+          let topMat = mRed;
+          const kind = (sr * 3 + scIdx * 2) % 5;
+          if (isCenter) {
+            topGeo = cylGeo;
+            topMat = mRed;
+          } else if (kind === 0) {
+            topGeo = cylGeo;
+            topMat = baseMat === mBone ? mRed : mBone;
+          } else if (kind === 1) {
+            topGeo = triGeo;
+            topMat = baseMat === mBlue ? mBone : mBlue;
+          } else if (kind === 2) {
+            topGeo = qGeo;
+            topMat = baseMat === mBone ? mBlue : mBone;
+          } else if (kind === 3) {
+            topGeo = halfCylGeo;
+            topMat = mRed;
+          } else {
+            topGeo = cylGeo;
+            topMat = baseMat === mBlack ? mBone : mBlack;
+          }
+
+          const topMesh = new THREE.Mesh(topGeo, topMat);
+          topMesh.rotation.y = ((sr + scIdx) % 4) * (Math.PI / 2);
+          topMesh.castShadow = true;
+          topMesh.receiveShadow = true;
+          tileGroup.add(topMesh);
+
+          gridGroup.add(tileGroup);
+          gridTiles.push({
+            group: tileGroup,
+            base: baseMesh,
+            top: topMesh,
+            x,
+            z,
+            dist: Math.hypot(x, z),
+            isCenter,
+            phase: sr * 0.7 + scIdx * 0.5
+          });
+        }
+      }
+
+      function updateGridScene(lt, pulse) {
+        // lt in [0, 3.8] (global 5.4s -> 9.2s)
+        // 0.0 -> 1.3s: 2D Top-down Bauhaus Vector Flip
+        // 1.3 -> 3.3s: Dramatic 3D Camera Tilt + Extrusion Wave with Real Shadows!
+        // 3.3 -> 3.8s: Dive straight into the central red cylinder cap!
+        const extrudeP = easeInOutCubic(clamp((lt - 1.25) / 0.85));
+        const diveP = easeInOutCubic(clamp((lt - 3.25) / 0.55));
+
+        gridScene.background.set(extrudeP > 0.25 ? ink : paper);
+
+        // Camera smoothly tilts from top-down (0, 10.5, 0.01) to dramatic 3D perspective
+        const camY = 10.2 - extrudeP * 4.2 - diveP * 4.4;
+        const camZ = 0.01 + extrudeP * (5.8 - pulse * 0.38) * (1 - diveP);
+        const camX = Math.sin(lt * 0.75) * 1.4 * extrudeP * (1 - diveP);
+        gridCam.position.set(camX, camY, camZ);
+        gridCam.lookAt(0, extrudeP * 0.45 + diveP * 1.15, 0);
+
+        for (let i = 0; i < gridTiles.length; i++) {
+          const tile = gridTiles[i];
+          // Center-out pop entrance
+          const pop = easeOutExpo(clamp((lt - tile.dist * 0.055) / 0.35));
+          tile.group.scale.setScalar(Math.max(0.001, pop));
+
+          // 2D card flip wave during lt [0.4, 1.3]
+          const flipT = clamp((lt - 0.35 - tile.dist * 0.07) / 0.45);
+          tile.group.rotation.z = flipT < 1 ? Math.sin(flipT * Math.PI) * Math.PI : 0;
+
+          // 3D Extrusion height with rhythmic wave
+          const wave = 0.5 + 0.5 * Math.sin(tile.dist * 1.1 - lt * 5.5 + tile.phase - 1.2 * pulse);
+          const baseH = 0.06 + extrudeP * (tile.isCenter ? 1.55 : (0.28 + wave * 0.72));
+          const topH = 0.04 + extrudeP * (tile.isCenter ? 0.55 : (0.18 + wave * 0.32));
+
+          tile.base.scale.y = baseH;
+          tile.base.position.y = baseH * 0.5;
+
+          tile.top.scale.y = topH;
+          if (tile.top.geometry === triGeo || tile.top.geometry === qGeo) {
+            tile.top.position.y = baseH + topH;
+          } else {
+            tile.top.position.y = baseH + topH * 0.5;
+          }
+        }
+      }
+
+      const dataValues = CFG.grid_values;
+      const dataBars = [];
+      let dataMarker;
+      if (dataValues) {
+        gridGroup.visible = false;
+        const peak = Math.max(...dataValues) || 1;
+        dataValues.forEach((value, index) => {
+          const bar = new THREE.Mesh(boxGeo, value === peak ? mRed : index % 2 ? mBlue : mBone);
+          bar.position.x = (index - (dataValues.length - 1) / 2) * 0.96;
+          bar.scale.z = 0.75;
+          bar.scale.x = 0.82;
+          bar.castShadow = true;
+          gridScene.add(bar);
+          dataBars.push({ bar, value, height: 2.75 * value / peak });
+        });
+        dataMarker = new THREE.Mesh(boxGeo, new THREE.MeshBasicMaterial({ color: accent }));
+        dataMarker.scale.set(0.72, 0.034, 0.08);
+        gridScene.add(dataMarker);
+      }
+
+      const projected = new THREE.Vector3();
+      const dataPasses = SHOTS.filter(shot => shot.scene === 'grid');
+      function renderDataGrid(lt, pulse, index) {
+        gridScene.background.set(ink);
+        const pass = dataPasses.indexOf(SHOTS[index]);
+        const follow = smoothstep(0, 3.8, lt);
+        const returning = pass % 2 === 1;
+        const sweep = returning ? 4.2 - follow * 7.2 : -4.8 + follow * 8.8;
+        const bank = easeInOutCubic(clamp((lt - 0.15) / 1.60));
+        gridCam.position.set(
+          sweep,
+          returning ? 2.2 + 2.0 * follow : 3.0 + 6.2 * (1 - bank),
+          (returning ? 8.8 + 4.5 * follow : 12.3 - 3.0 * (1 - bank)) - pulse * 0.25
+        );
+        gridCam.lookAt(returning ? 1.4 * (1 - follow) : 0, 0.45 + 0.70 * bank, 0);
+        dataBars.forEach(({bar, height}, index) => {
+          const rise = returning ? 1 : easeOutExpo(clamp((lt - index * 0.077) / 1.06));
+          bar.scale.y = Math.max(0.02, height * rise);
+          bar.position.y = bar.scale.y / 2;
+        });
+        const scan = clamp((lt - 0.35) / 3.25);
+        const markerX = (scan - 0.5) * (dataBars.length - 1) * 0.96;
+        dataMarker.position.set(returning ? -markerX : markerX, 0.026, 0.72);
+        dataMarker.scale.x = 0.65 + 0.26 * pulse;
+        renderer.render(gridScene, gridCam);
+        ctx.drawImage(glCanvas, 0, 0);
+
+        ctx.save();
+        ctx.globalAlpha = returning ? smoothstep(0.28, 0.85, lt) : smoothstep(1.45, 2.10, lt);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '700 18px ui-monospace, monospace';
+        ctx.fillStyle = paper;
+        dataBars.forEach(({bar, value}) => {
+          projected.set(bar.position.x, bar.scale.y + 0.20, 0.38).project(gridCam);
+          const label = String(value);
+          ctx.fillText(label.length <= 7 ? label : value.toPrecision(3),
+                       (projected.x + 1) * W / 2, (1 - projected.y) * H / 2, 58);
+        });
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // SCENE 3: 03 - FLOW (GLSL High-Contrast 4-Pigment Fluid + Fluid 'FLOW' Text)
+      // =========================================================================
+      const flowScene = new THREE.Scene();
+      const flowCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+      // Offscreen texture for bold 'FLOW' mask
+      const flowTextCanvas = document.createElement('canvas');
+      flowTextCanvas.width = 1024;
+      flowTextCanvas.height = 512;
+      const ftCtx = flowTextCanvas.getContext('2d');
+      ftCtx.fillStyle = '#000';
+      ftCtx.fillRect(0, 0, 1024, 512);
+      ftCtx.fillStyle = '#fff';
+      ftCtx.font = '900 280px Inter, Arial Black, sans-serif';
+      ftCtx.textAlign = 'center';
+      ftCtx.textBaseline = 'middle';
+      ftCtx.fillText(FLOW_WORD, 512, 260, 950);
+      const flowTextTex = new THREE.CanvasTexture(flowTextCanvas);
+
+      const flowUniforms = {
+        uLocalT: { value: 0 },
+        uPulse: { value: 0 },
+        uRes: { value: new THREE.Vector2(W, H) },
+        uTextTex: { value: flowTextTex }
+      };
+
+      const flowMat = new THREE.ShaderMaterial({
+        uniforms: flowUniforms,
+        vertexShader: `
+          varying vec2 vUv;
+          void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+        `,
+        fragmentShader: `
+          precision highp float;
+          uniform float uLocalT;
+          uniform float uPulse;
+          uniform vec2 uRes;
+          uniform sampler2D uTextTex;
+          varying vec2 vUv;
+
+          float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+          float noise(vec2 p) {
+            vec2 i = floor(p), f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                       mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+          }
+          float fbm(vec2 p) {
+            float v = 0.0, a = 0.5;
+            mat2 m = mat2(0.8, 0.6, -0.6, 0.8);
+            for (int i = 0; i < 5; i++) {
+              v += a * noise(p);
+              p = m * p * 2.02;
+              a *= 0.5;
+            }
+            return v;
+          }
+
+          void main() {
+            vec2 uv = gl_FragCoord.xy / uRes;
+            vec2 p = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y * (2.3 - 0.16 * uPulse);
+            float t = uLocalT * 1.55;
+
+            // Double domain-warped curl fluid advection
+            vec2 q = vec2(fbm(p + vec2(t * 0.45, -t * 0.3)), fbm(p + vec2(5.2, 1.3) - vec2(t * 0.35, t * 0.4)));
+            vec2 r = vec2(fbm(p + 3.2 * q + vec2(1.7, 9.2) + t * 0.45), fbm(p + 3.2 * q + vec2(8.3, 2.8) - t * 0.38));
+            float f = fbm(p + 2.6 * r);
+
+            // Sharp Bauhaus 4-pigment paint bands (Blue, Red, Bone, Black)
+            vec3 cBlue = ${glsl(secondary)};
+            vec3 cRed  = ${glsl(accent)};
+            vec3 cBone = ${glsl(paper)};
+            vec3 cBlk  = ${glsl(ink)};
+
+            vec3 col = cBlue;
+            col = mix(col, cRed, smoothstep(0.32, 0.38, f));
+            col = mix(col, cBone, smoothstep(0.50, 0.56, f));
+            col = mix(col, cBlk, smoothstep(0.65, 0.72, f + 0.15 * length(q)));
+
+            // Central dark ink vortex forms around uLocalT 0.7 -> 1.4
+            float vortex = smoothstep(0.55, 1.15, uLocalT);
+            float blackCore = 1.0 - smoothstep(0.15, 0.75, length(p * vec2(0.7, 1.0) + (r - 0.5) * 0.45));
+            col = mix(col, cBlk, blackCore * vortex * 0.92);
+
+            // Fluid-eroded giant bone-white 'FLOW' typography emerges at uLocalT 0.95 -> 1.85
+            float textVis = smoothstep(0.90, 1.30, uLocalT) * (1.0 - smoothstep(1.85, 2.08, uLocalT));
+            if (textVis > 0.01) {
+              vec2 tuv = uv + (r - 0.5) * 0.022;
+              float tm = texture2D(uTextTex, tuv).r;
+              col = mix(col, cBone, smoothstep(0.35, 0.65, tm) * textVis);
+            }
+
+            // Fade to obsidian at end of Act 3 into GPU Particles
+            float outFade = smoothstep(1.85, 2.10, uLocalT);
+            col = mix(col, cBlk, outFade);
+
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `
+      });
+      flowScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), flowMat));
+
+      // =========================================================================
+      // SCENE 4: 04 - LIGHT (25,000 GPU Particles: Nebula -> 3D Ribbons -> DENSITY ●)
+      // =========================================================================
+      const partScene = new THREE.Scene();
+      partScene.background = new THREE.Color(0x09090c);
+      const partCam = new THREE.PerspectiveCamera(45, W / H, 0.1, 100);
+      partCam.position.set(0, 0, 8.2);
+
+      // Sample exact target coordinates for "DENSITY ●" from an offscreen canvas
+      const sampleCanvas = document.createElement('canvas');
+      sampleCanvas.width = 960;
+      sampleCanvas.height = 300;
+      const sCtx = sampleCanvas.getContext('2d');
+      if (logo) {
+        sCtx.drawImage(logo, (960 - logoWidth) / 2, (300 - logoHeight) / 2, logoWidth, logoHeight);
+      } else {
+        sCtx.fillStyle = '#000';
+        sCtx.fillRect(0, 0, 960, 300);
+        sCtx.fillStyle = '#fff';
+        sCtx.font = '900 176px Inter, Arial Black, sans-serif';
+        sCtx.textAlign = 'left';
+        sCtx.textBaseline = 'middle';
+        sCtx.fillText(BRAND_WORD, 46, 158, 768);
+        sCtx.fillStyle = '#ff0000';
+        sCtx.beginPath();
+        sCtx.arc(872, 168, 48, 0, Math.PI * 2);
+        sCtx.fill();
+      }
+
+      const imgData = sCtx.getImageData(0, 0, 960, 300).data;
+      const targetCoords = [];
+      const targetIsRed = [];
+      const pitch = logo ? 1 : 2;
+      const worldPerPixel = (2 * partCam.position.z * Math.tan(Math.PI / 8)) / H;
+      for (let y = 0; y < 300; y += pitch) {
+        for (let x = 0; x < 960; x += pitch) {
+          const idx = (y * 960 + x) * 4;
+          const rVal = imgData[idx];
+          const gVal = imgData[idx + 1];
+          if (logo ? imgData[idx + 3] > 96 : rVal > 120) {
+            const tx = (x - 480) * (logo ? worldPerPixel : 4.45 / 480);
+            const ty = -(y - 150) * (logo ? worldPerPixel : 1.42 / 150);
+            targetCoords.push(tx, ty, 0);
+            targetIsRed.push(!logo && gVal < 60 ? 1 : 0);
+          }
+        }
+      }
+
+      const P_COUNT = 24000;
+      const pPos = new Float32Array(P_COUNT * 3);
+      const pNeb = new Float32Array(P_COUNT * 3);
+      const pRib = new Float32Array(P_COUNT * 3);
+      const pTgt = new Float32Array(P_COUNT * 3);
+      const pCol = new Float32Array(P_COUNT * 3);
+
+      const nTargets = targetCoords.length / 3;
+      if (!nTargets) throw new Error('The brand mark has no pixels at the render scale.');
+      const targetIndex = i => logo && nTargets > P_COUNT ? Math.floor(i * nTargets / P_COUNT) : i % nTargets;
+      for (let i = 0; i < P_COUNT; i++) {
+        // 1. Nebula cloud
+        const ang = random() * Math.PI * 2;
+        const rad = Math.pow(random(), 0.65) * 5.2;
+        pNeb[i * 3] = Math.cos(ang) * rad * 1.4;
+        pNeb[i * 3 + 1] = Math.sin(ang) * rad * 0.85;
+        pNeb[i * 3 + 2] = (random() - 0.5) * 4.5;
+
+        // 2. 3 Interlocking 3D Ribbons (Red, White, Blue)
+        const ribId = i % 3;
+        const u = (i / P_COUNT) * Math.PI * 6.0;
+        const spread = (random() - 0.5) * 0.34;
+        let rx = Math.cos(u) * (1.8 + spread);
+        let ry = Math.sin(u) * (1.8 + spread);
+        let rz = Math.sin(u * 2.0) * 0.75 + (random() - 0.5) * 0.25;
+        if (ribId === 1) { const tmp = ry; ry = rz * 1.6; rz = tmp * 0.75; }
+        if (ribId === 2) { const tmp = rx; rx = rz * 1.6; rz = tmp * 0.75; }
+        pRib[i * 3] = rx;
+        pRib[i * 3 + 1] = ry;
+        pRib[i * 3 + 2] = rz;
+
+        // 3. Target DENSITY ● coordinates
+        const ti = targetIndex(i);
+        pTgt[i * 3] = targetCoords[ti * 3] + (random() - 0.5) * 0.025;
+        pTgt[i * 3 + 1] = targetCoords[ti * 3 + 1] + (random() - 0.5) * 0.025;
+        pTgt[i * 3 + 2] = (random() - 0.5) * 0.06;
+
+        // Color assignment
+        pCol.set(colors[targetIsRed[ti] ? 0 : (ribId === 2 ? 1 : 2)], i * 3);
+      }
+
+      const partGeo = new THREE.BufferGeometry();
+      partGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+      partGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+      const partMat = new THREE.PointsMaterial({
+        size: 0.048,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.95,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const partPoints = new THREE.Points(partGeo, partMat);
+      partScene.add(partPoints);
+
+      function updateParticles(lt, pulse) {
+        // lt in [0, 1.6] (global 11.3s -> 12.9s)
+        const toRib = easeInOutCubic(clamp((lt - 0.20) / 0.50));
+        const toTxt = easeInOutCubic(clamp((lt - 0.80) / 0.65));
+        const rotY = (1.0 - toTxt) * (lt * 2.4 + 0.20 * pulse);
+        const rotX = (1.0 - toTxt) * Math.sin(lt * 1.6) * 0.55;
+        partPoints.rotation.set(rotX, rotY, 0);
+
+        const posArr = partGeo.attributes.position.array;
+        const colArr = partGeo.attributes.color.array;
+        for (let i = 0; i < P_COUNT; i++) {
+          const i3 = i * 3;
+          let x = pNeb[i3] + (pRib[i3] - pNeb[i3]) * toRib;
+          let y = pNeb[i3 + 1] + (pRib[i3 + 1] - pNeb[i3 + 1]) * toRib;
+          let z = pNeb[i3 + 2] + (pRib[i3 + 2] - pNeb[i3 + 2]) * toRib;
+
+          x = x + (pTgt[i3] - x) * toTxt;
+          y = y + (pTgt[i3 + 1] - y) * toTxt;
+          z = z + (pTgt[i3 + 2] - z) * toTxt;
+
+          const release = 1 + 0.23 * pulse * (1 - toTxt);
+          posArr[i3] = x * release;
+          posArr[i3 + 1] = y * release;
+          posArr[i3 + 2] = z * release;
+
+          // Bring the secondary ribbon into the theme's paper color at lockup.
+          const ti = targetIndex(i);
+          if (!targetIsRed[ti] && i % 3 === 2) {
+            const [, from, to] = colors;
+            for (let channel = 0; channel < 3; channel++) {
+              colArr[i3 + channel] = from[channel] + (to[channel] - from[channel]) * toTxt;
+            }
+          }
+        }
+        partGeo.attributes.position.needsUpdate = true;
+        partGeo.attributes.color.needsUpdate = true;
+      }
+
+      // =========================================================================
+      // 2D MASTER COMPOSITOR & VIEWFINDER HUD
+      // =========================================================================
+      function drawHUD(t, actIdx, topRight, bottomRight, lightBg) {
+        const col = lightBg ? '#141418' : paper;
+        const dim = lightBg ? 'rgba(20,20,24,0.45)' : 'rgba(242,239,231,0.48)';
+        ctx.save();
+        ctx.strokeStyle = dim;
+        ctx.lineWidth = 1.2;
+        const m = 24, L = 14;
+        const corners = [[m, m, 1, 1], [W - m, m, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]];
+        for (const [cx, cy, sx, sy] of corners) {
+          ctx.beginPath();
+          ctx.moveTo(cx + sx * L, cy);
+          ctx.lineTo(cx, cy);
+          ctx.lineTo(cx, cy + sy * L);
+          ctx.stroke();
+        }
+        ctx.font = '600 13px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillStyle = col;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(HUD_TITLE, 42, 32, W / 2 - 58);
+
+        ctx.textAlign = 'right';
+        ctx.fillText(topRight, W - 42, 32);
+
+        const sec = Math.floor(t);
+        const frm = Math.floor(t * FPS + 1e-7) % FPS;
+        const tc = `00:00:${String(sec).padStart(2, '0')}:${String(frm).padStart(2, '0')}`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(tc, 42, H - 32);
+
+        ctx.textAlign = 'right';
+        ctx.fillText(bottomRight, W - 42, H - 32);
+
+        const count = SHOTS.length, gap = 7;
+        const segW = Math.min(28, (W - 160 - (count - 1) * gap) / count);
+        const tot = count * segW + (count - 1) * gap;
+        const sx0 = (W - tot) / 2;
+        for (let i = 0; i < count; i++) {
+          ctx.fillStyle = i === actIdx ? col : dim;
+          ctx.fillRect(sx0 + i * (segW + gap), H - 38, segW, i === actIdx ? 2.5 : 1.2);
+        }
+        ctx.restore();
+      }
+
+      function renderAct0Type(t) {
+        // 0.0 -> 1.8s: Red pulse dot -> GRID. -> FORM. -> DENSITY ● sweep into red dot!
+        if (t < 0.45) {
+          ctx.fillStyle = ink;
+          ctx.fillRect(0, 0, W, H);
+          const p = t / 0.45;
+          ctx.strokeStyle = rgba(accent, 1 - p);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(W / 2, H / 2, 16 + p * 165, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = accent;
+          ctx.beginPath();
+          ctx.arc(W / 2, H / 2, 14 + easeOutExpo(p) * 10, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (t < 0.92) {
+          const lt = (t - 0.45) / 0.47;
+          ctx.fillStyle = paper;
+          ctx.fillRect(0, 0, W, H);
+          ctx.font = '900 196px Inter, Arial Black, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          // Stepped echo motion blur trail
+          for (let e = 3; e >= 1; e--) {
+            ctx.fillStyle = `rgba(11,11,13,${0.12 * (4 - e) * (1 - lt)})`;
+            ctx.fillText(WORD_1, W / 2 - 44 + e * 24 * (1 - lt), H / 2, 475);
+          }
+          ctx.fillStyle = ink;
+          ctx.fillText(WORD_1, W / 2 - 44, H / 2, 475);
+          ctx.fillStyle = accent;
+          ctx.beginPath();
+          ctx.arc(W / 2 + 245, H / 2 + 44, 28, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (t < 1.35) {
+          const lt = (t - 0.92) / 0.43;
+          ctx.fillStyle = accent;
+          ctx.fillRect(0, 0, W, H);
+          const sc = 1.0 + 0.14 * (1 - easeOutExpo(lt));
+          ctx.save();
+          ctx.translate(W / 2, H / 2);
+          ctx.scale(sc, sc);
+          ctx.font = '900 204px Inter, Arial Black, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = ink;
+          ctx.fillText(WORD_2, -40, 0, 565);
+          ctx.fillStyle = paper;
+          ctx.beginPath();
+          ctx.arc(278, 46, 28, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else {
+          // 1.35 -> 1.80s: DENSITY ● zooms into the red dot -> seamless into 3D Red Sphere!
+          const lt = (t - 1.35) / 0.45;
+          ctx.fillStyle = ink;
+          ctx.fillRect(0, 0, W, H);
+          const zoom = 1.0 + Math.pow(lt, 3.0) * 14.0;
+          ctx.save();
+          ctx.translate(W / 2, H / 2);
+          ctx.scale(zoom, zoom);
+          ctx.translate(-355 * Math.pow(lt, 1.5), 0);
+          ctx.font = '900 166px Inter, Arial Black, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = paper;
+          ctx.fillText(BRAND_WORD, -50, 0, 700);
+          ctx.fillStyle = accent;
+          ctx.beginPath();
+          ctx.arc(355, 10, 48, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function drawLogo() {
+        ctx.drawImage(logo, (W - logoWidth) / 2, (H - logoHeight) / 2, logoWidth, logoHeight);
+      }
+
+      let motionPlate;
+      function renderMotionLockup(lt, wave) {
+        const width = W - 144, height = 230, radius = height / 2;
+        const left = 72, top = H / 2 - 137;
+        const gap = 12, prefix = Math.round(width * 0.62);
+        const cx = prefix + gap + radius;
+        if (!motionPlate) {
+          motionPlate = document.createElement('canvas');
+          motionPlate.width = width;
+          motionPlate.height = height;
+          const plate = motionPlate.getContext('2d');
+          plate.font = '1000 300px "Arial Black", Arial, sans-serif';
+          const drawType = (text, x, span) => {
+            const m = plate.measureText(text);
+            plate.save();
+            plate.translate(x, height);
+            plate.scale(span / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight),
+                        height / m.actualBoundingBoxAscent);
+            plate.fillStyle = paper;
+            plate.fillText(text, m.actualBoundingBoxLeft, 0);
+            plate.restore();
+          };
+          drawType('MOTI', 0, prefix);
+          plate.fillStyle = accent;
+          plate.beginPath();
+          plate.arc(cx, radius, radius, 0, 2 * Math.PI);
+          plate.fill();
+          const nx = cx + radius + gap;
+          drawType('N', nx, width - nx);
+        }
+        ctx.save();
+        ctx.translate(W / 2, top + radius);
+        const settle = easeOutExpo(clamp(lt / 0.40));
+        ctx.scale(1.10 - 0.10 * settle, 1.10 - 0.10 * settle);
+        ctx.translate(-width / 2, -radius);
+        ctx.drawImage(motionPlate, 0, 0);
+        if (lt < 0.38) {
+          let seed = 4051 + Math.floor(lt * 60);
+          const rand = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+          ctx.fillStyle = rgba(ink, 0.58 * (1 - lt / 0.38));
+          for (let i = 0; i < 19000; i++) ctx.fillRect(rand() * width, rand() * height, 2, 2);
+          if (lt > 0.24) {
+            for (let i = 0; i < 6; i++) {
+              const y = Math.floor(rand() * (height - 9));
+              ctx.fillStyle = ink;
+              ctx.fillRect(-10, y, width + 20, 6);
+              ctx.drawImage(motionPlate, 0, y, width, 6, rand() * 24 - 12, y, width, 6);
+            }
+          }
+        }
+        ctx.restore();
+        if (wave >= 0 && wave < 1) {
+          // One impulse drives both the solid disc and the departing wavefront.
+          const attack = Math.min(1, wave / 0.07);
+          const recoil = attack * Math.exp(-5.5 * Math.max(0, wave - 0.07));
+          ctx.fillStyle = accent;
+          ctx.beginPath();
+          ctx.arc(left + cx, top + radius, radius * (1 + 0.18 * recoil), 0, Math.PI * 2);
+          ctx.fill();
+          const travel = 1 - (1 - wave) ** 1.35;
+          ctx.strokeStyle = rgba(accent, 0.9 * (1 - smoothstep(0.55, 1, wave)));
+          ctx.lineWidth = 4.8 - 2 * wave;
+          ctx.beginPath();
+          ctx.arc(left + cx, top + radius, radius * (1 + 4.8 * travel), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      function renderEndCard(lt, wave) {
+        ctx.fillStyle = ink;
+        ctx.fillRect(0, 0, W, H);
+
+        if (CFG.end_artwork === 'motion-lockup') {
+          renderMotionLockup(lt, wave);
+        } else if (CFG.end_artwork === 'kinetic-type') {
+          const letters = Array.from(BRAND_WORD);
+          ctx.save();
+          ctx.font = '1000 260px "Arial Black", Arial, sans-serif';
+          ctx.textBaseline = 'alphabetic';
+          ctx.textAlign = 'left';
+          const widths = letters.map(letter => ctx.measureText(letter).width);
+          const disc = 156;
+          const width = widths.reduce((sum, w) => sum + w, 0) + disc + 18;
+          const scale = (W - 140) / width;
+          ctx.translate(70, H / 2 + 70);
+          ctx.scale(scale, 1);
+          for (const [i, letter] of letters.entries()) {
+            const progress = easeOutExpo(clamp((lt - 0.28 * i / letters.length) / 0.68));
+            ctx.save();
+            ctx.translate(0, 78 * (1 - progress));
+            ctx.scale(1, 0.55 + 0.45 * progress);
+            ctx.globalAlpha = progress;
+            ctx.fillStyle = paper;
+            ctx.fillText(letter, 0, 0);
+            ctx.restore();
+            ctx.translate(widths[i], 0);
+          }
+          ctx.restore();
+          const pop = easeOutExpo(clamp((lt - 0.30) / 0.65));
+          ctx.fillStyle = accent;
+          ctx.beginPath();
+          const radius = Math.min(86, disc * scale / 2);
+          ctx.arc(W - 70 - radius, H / 2 - 20, radius * pop, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (logo) {
+          drawLogo();
+        } else {
+          ctx.font = '900 176px Inter, Arial Black, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = paper;
+          ctx.fillText(BRAND_WORD, 166, H / 2 - 14, 800);
+          const discX = 1046;
+          const discY = H / 2 - 4;
+          ctx.fillStyle = accent;
+          ctx.beginPath();
+          ctx.arc(discX, discY, 48, 0, Math.PI * 2);
+          ctx.fill();
+          if (lt > 0.85) {
+            const rp = clamp((lt - 0.85) / 1.15);
+            ctx.strokeStyle = rgba(accent, (1 - rp) * 0.85);
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(discX, discY, 48 + rp * 115, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+
+        // Hairline editorial rule + sub labels
+        const lp = easeOutExpo(clamp(lt / 0.55));
+        const halfW = ((W - 140) / 2) * lp;
+        const ry = H / 2 + 106;
+        ctx.strokeStyle = 'rgba(242,239,231,0.55)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(W / 2 - halfW, ry);
+        ctx.lineTo(W / 2 + halfW, ry);
+        ctx.stroke();
+
+        if (lt > 0.18) {
+          ctx.font = '600 13px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.fillStyle = 'rgba(242,239,231,0.72)';
+          ctx.textAlign = 'left';
+          ctx.fillText(END_LEFT, 70, ry + 26, W / 2 - 92);
+          ctx.textAlign = 'right';
+          ctx.fillText(END_RIGHT, W - 70, ry + 26, W / 2 - 92);
+        }
+      }
+
+      const shots = {
+        type: lt => renderAct0Type(lt),
+        form: (lt, t, index, pulse) => {
+          sdfUniforms.uLocalT.value = lt;
+          sdfUniforms.uPulse.value = pulse;
+          renderer.render(sdfScene, sdfCamera);
+          ctx.drawImage(glCanvas, 0, 0);
+          drawHUD(t, index, 'FORM', 'SDF RAYMARCH / MORPH', false);
+        },
+        grid: (lt, t, index, pulse) => {
+          if (dataValues) {
+            renderDataGrid(lt, pulse, index);
+            drawHUD(t, index, 'GRID', 'DATA COLUMNS', false);
+          } else {
+            updateGridScene(lt, pulse);
+            renderer.render(gridScene, gridCam);
+            ctx.drawImage(glCanvas, 0, 0);
+            const is3D = lt >= 1.3;
+            drawHUD(t, index, 'GRID', is3D ? '3D EXTRUSION' : 'VECTOR 2D / FLIP', !is3D);
+          }
+        },
+        flow: (lt, t, index, pulse) => {
+          flowUniforms.uLocalT.value = lt;
+          flowUniforms.uPulse.value = pulse;
+          renderer.render(flowScene, flowCam);
+          ctx.drawImage(glCanvas, 0, 0);
+          drawHUD(t, index, 'FLOW', 'CURL-WARPED PIGMENT', false);
+        },
+        light: (lt, t, index, pulse) => {
+          updateParticles(lt, pulse);
+          renderer.render(partScene, partCam);
+          ctx.drawImage(glCanvas, 0, 0);
+          if (logo) {
+            ctx.save();
+            ctx.globalAlpha = smoothstep(1.40, 1.55, lt);
+            ctx.fillStyle = ink;
+            ctx.fillRect(0, 0, W, H);
+            drawLogo();
+            ctx.restore();
+          }
+          drawHUD(t, index, 'LIGHT', '24,000 POINTS', false);
+        },
+        end: (lt, t, index) => {
+          const shot = SHOTS[index];
+          const last = shot.end - 1;
+          const span = Math.max(1, Math.min(Math.round(2 * BEAT_FRAMES), last - shot.start));
+          renderEndCard(lt, 1 - (last - Math.round(t * FPS)) / span);
+          drawHUD(t, index, 'END', HUD_TITLE, false);
+        }
+      };
+
+      function renderShot(frame) {
+        const index = SHOTS.findIndex(shot => frame < shot.end);
+        const shot = SHOTS[index];
+        let lt = (frame - shot.start) / (shot.end - shot.start) * shot.native;
+        if (shot.cues.length) {
+          const next = shot.cues.findIndex(([at]) => frame < at);
+          const [left, from] = shot.cues[next - 1];
+          const [right, to] = shot.cues[next];
+          const p = (frame - left) / (right - left);
+          lt = from + (to - from) * (p + 0.065 * Math.sin(2 * Math.PI * p));
+        }
+        const phase = (frame / BEAT_FRAMES) % 1;
+        const pulse = (Math.exp(-phase * 8) - Math.exp(-8)) / (1 - Math.exp(-8));
+        shots[shot.scene](lt, frame / FPS, index, pulse);
+
+        // A short graphic slash marks the cut and clears before the shot's action.
+        const cut = (frame - shot.start) / (BEAT_FRAMES / 4);
+        if (CFG.rhythm === 'beat' && index > 0 && cut < 1 && !['type', 'end'].includes(shot.scene)) {
+          const x = easeOutExpo(cut) * W;
+          ctx.save();
+          ctx.globalAlpha = 0.82 * (1 - cut);
+          ctx.fillStyle = shot.scene === 'flow' ? paper : accent;
+          ctx.beginPath();
+          ctx.moveTo(x - W * 0.23, 0);
+          ctx.lineTo(x + W * 0.21, 0);
+          ctx.lineTo(x + W * 0.06, H);
+          ctx.lineTo(x - W * 0.38, H);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      const loopStart = document.createElement('canvas');
+      loopStart.width = W;
+      loopStart.height = H;
+      if (LOOP) {
+        renderShot(0);
+        loopStart.getContext('2d').drawImage(stageCanvas, 0, 0);
+      }
+      const finalShot = SHOTS[SHOTS.length - 1];
+      const fadeFrom = LAST_FRAME - Math.min(BEAT_FRAMES / 2, (finalShot.end - finalShot.start) / 3);
+
+      function renderAtTime(t) {
+        const frame = clamp(t * FPS + 1e-7, 0, LAST_FRAME);
+        renderShot(frame);
+        if (LOOP && frame > fadeFrom) {
+          ctx.save();
+          ctx.globalAlpha = smoothstep(fadeFrom, LAST_FRAME, frame);
+          ctx.drawImage(loopStart, 0, 0);
+          ctx.restore();
+        }
+      }
+
+      // =========================================================================
+      // Interactive preview and frame-stepping share the same canvas.
+      const btnPlay = document.getElementById('btnPlay');
+      const btnReplay = document.getElementById('btnReplay');
+      const btnAudio = document.getElementById('btnAudio');
+      const score = document.getElementById('score');
+      score.loop = LOOP;
+      const scrubber = document.getElementById('scrubber');
+      const timeReadout = document.getElementById('timeReadout');
+      const statusNote = document.getElementById('statusNote');
+      scrubber.max = DURATION;
+      let currentTime = 0;
+      let lastFrame = performance.now();
+      let playing = true;
+      let sound = false;
+
+      function showFrame(t) {
+        renderAtTime(t);
+        scrubber.value = t;
+        timeReadout.textContent = t.toFixed(2) + 's / ' + DURATION + 's';
+      }
+
+      function seek(t) {
+        currentTime = clamp(t, 0, DURATION);
+        score.currentTime = currentTime;
+        lastFrame = performance.now();
+        showFrame(currentTime);
+      }
+
+      function syncPlayback() {
+        btnPlay.textContent = playing ? 'Pause' : 'Play';
+        btnAudio.textContent = sound ? 'Audio: On' : 'Audio: Off';
+        if (playing && sound) {
+          score.play().catch(() => {
+            sound = false;
+            btnAudio.textContent = 'Audio: Off';
+            statusNote.textContent = 'Place score.wav next to the preview to hear the score.';
+          });
+        } else {
+          score.pause();
+        }
+      }
+
+      function tick(now) {
+        if (playing) {
+          const elapsed = (now - lastFrame) / 1000;
+          currentTime = sound && !score.paused && score.readyState >= 2 ? score.currentTime : currentTime + elapsed;
+          if (currentTime >= DURATION) {
+            currentTime = LOOP ? currentTime % DURATION : DURATION;
+            if (!LOOP) {
+              playing = false;
+              syncPlayback();
+            }
+          }
+          showFrame(currentTime);
+        }
+        lastFrame = now;
+        requestAnimationFrame(tick);
+      }
+
+      btnPlay.addEventListener('click', () => {
+        if (currentTime >= DURATION) seek(0);
+        playing = !playing;
+        lastFrame = performance.now();
+        syncPlayback();
+      });
+      btnReplay.addEventListener('click', () => {
+        seek(0);
+        playing = true;
+        syncPlayback();
+      });
+      btnAudio.addEventListener('click', () => {
+        sound = !sound;
+        seek(currentTime);
+        syncPlayback();
+      });
+      scrubber.addEventListener('input', () => seek(Number(scrubber.value)));
+      SHOTS.forEach((shot, index) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = (index + 1) + ' ' + shot.scene.toUpperCase();
+        btn.addEventListener('click', () => seek(shot.start / FPS));
+        document.getElementById('actPills').appendChild(btn);
+      });
+
+      window.addEventListener('keydown', e => {
+        if (e.code === 'Space' && !['INPUT', 'BUTTON'].includes(e.target.tagName)) {
+          e.preventDefault();
+          btnPlay.click();
+        }
+      });
+
+      window.captureReelFrame = t => {
+        renderAtTime(t);
+        return stageCanvas.toDataURL('image/jpeg', 0.97).split(',')[1];
+      };
+      showFrame(0);
+      window.__REEL_READY__ = true;
+      if (!window.__HEADLESS_STEP__) requestAnimationFrame(tick);
+    })().catch(error => {
+      window.__REEL_ERROR__ = error.message;
+      document.getElementById('statusNote').textContent = error.message;
+      console.error(error);
+    });
+  </script>
+</body>
+</html>

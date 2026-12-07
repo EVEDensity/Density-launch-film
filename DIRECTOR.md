@@ -1,4 +1,6 @@
-# Density Launch Film production guide
+# Density-video production guide
+
+Choose **Bauhaus 3D Reel** for procedural graphics at 30 or 60 fps. Set `"style": "bauhaus-3d-reel"` and use `tools/make_film.py` with the browser dependencies. Choose the sequence, logo or data and ending in the Bauhaus storyboard. [Bauhaus workflow](styles/bauhaus-3d-reel/STYLE.md)
 
 The Blockbuster preset renders five acts at 1280×720, 30 fps with stereo sound. Set `duration_sec` and `bpm` independently. The blackout, musical drop and full capsule reveal share the same clock in both score presets. [Five-act beat map](styles/blockbuster-promo-video/STYLE.md)
 

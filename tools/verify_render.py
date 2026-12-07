@@ -12,6 +12,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "core/render"))
 from storyboard import FORMAT, load_config, validate_storyboard
+from bauhaus import STYLE as BAUHAUS_STYLE, frame_edges, reel_config
 
 
 WIDTH, HEIGHT, FPS = FORMAT["width"], FORMAT["height"], FORMAT["fps"]
@@ -28,7 +29,7 @@ def run_media_tool(*command: str) -> str:
     return result.stdout
 
 
-def export_frames(video: Path, stream_index: int, boundaries, directory: Path) -> list[dict]:
+def export_frames(video: Path, stream_index: int, boundaries, directory: Path, fps=FPS) -> list[dict]:
     directory.mkdir(parents=True, exist_ok=True)
     frames = []
     with tempfile.TemporaryDirectory(dir=directory) as staging:
@@ -36,7 +37,7 @@ def export_frames(video: Path, stream_index: int, boundaries, directory: Path) -
             if start >= end:
                 continue
             frame = (start + end - 1) // 2
-            seconds = frame / FPS
+            seconds = frame / fps
             filename = f"{video.stem}-act-{act:02d}.jpg"
             temporary = Path(staging) / filename
             run_media_tool(
@@ -53,15 +54,26 @@ def export_frames(video: Path, stream_index: int, boundaries, directory: Path) -
 
 
 def verify(config: Path, media: Path, video: Path, frames_dir: Path | None, report: dict) -> None:
-    timeline, entries = validate_storyboard(load_config(config))
-    expected_duration = timeline.frames / FPS
-    report["act_start_sec"] = [frame / FPS for frame in timeline.frame_edges[:-1]]
-    errors = report["errors"]
-    report["expected"] = {"width": WIDTH, "height": HEIGHT, "fps": FPS, "duration_sec": expected_duration}
+    storyboard = load_config(config)
+    if storyboard.get("style") == BAUHAUS_STYLE:
+        reel = reel_config(storyboard)
+        report["shots"] = [shot["scene"] for shot in reel["timeline"]]
+        verify_video(video, frames_dir, report, boundaries=frame_edges(reel), fps=reel["fps"],
+                     audio_length=reel["duration_sec"])
+        return
+    timeline, entries = validate_storyboard(storyboard)
     for entry in entries:
         asset = media / entry.filename
         if not asset.is_file() or asset.stat().st_size == 0:
-            errors.append(f"Missing or empty storyboard asset: {asset}")
+            report["errors"].append(f"Missing or empty storyboard asset: {asset}")
+    verify_video(video, frames_dir, report, boundaries=timeline.frame_edges, fps=FPS, audio_length=timeline.duration)
+
+
+def verify_video(video, frames_dir, report, *, boundaries, fps, audio_length):
+    expected_duration = boundaries[-1] / fps
+    report["act_start_sec"] = [frame / fps for frame in boundaries[:-1]]
+    errors = report["errors"]
+    report["expected"] = {"width": WIDTH, "height": HEIGHT, "fps": fps, "duration_sec": expected_duration}
 
     if not video.is_file():
         raise ValueError(f"Video file does not exist: {video}")
@@ -80,7 +92,7 @@ def verify(config: Path, media: Path, video: Path, frames_dir: Path | None, repo
     if audio:
         audio_duration = float(audio.get("duration") or "nan")
         report["actual"]["audio_duration_sec"] = audio_duration if math.isfinite(audio_duration) else None
-        if not math.isfinite(audio_duration) or abs(audio_duration - timeline.duration) > 1 / FPS + 1024 / 44100:
+        if not math.isfinite(audio_duration) or abs(audio_duration - audio_length) > 1 / fps + 1024 / 44100:
             errors.append("Audio duration does not cover the storyboard to within one frame and one AAC packet.")
     if picture is None:
         errors.append("No video stream was found.")
@@ -97,25 +109,27 @@ def verify(config: Path, media: Path, video: Path, frames_dir: Path | None, repo
         observed_rate = Fraction(rate)
     except (ValueError, ZeroDivisionError, TypeError):
         observed_rate = None
-    if observed_rate != FPS:
-        errors.append(f"Expected {FPS} fps, found {rate}.")
-    if not math.isfinite(duration) or abs(duration - expected_duration) > 1 / FPS + 0.000001:
+    if observed_rate != fps:
+        errors.append(f"Expected {fps} fps, found {rate}.")
+    if not math.isfinite(duration) or abs(duration - expected_duration) > 1 / fps + 0.000001:
         errors.append(f"Expected {expected_duration:.3f} s of video within one frame, found {duration:.3f} s.")
     if frames_dir is not None and not errors:
-        report["frames"] = export_frames(video, picture["index"], timeline.frame_edges, frames_dir)
+        report["frames"] = export_frames(video, picture["index"], boundaries, frames_dir, fps)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", required=True, type=Path, help="Storyboard JSON")
-    parser.add_argument("--media", required=True, type=Path, help="Directory containing the storyboard JPEGs and MP4s")
+    parser.add_argument("--media", type=Path, help="Blockbuster media directory (default: media/ beside the storyboard)")
     parser.add_argument("--video", required=True, type=Path, help="Existing rendered MP4")
     parser.add_argument("--frames-dir", type=Path, help="Optional directory for one JPEG per act present")
     args = parser.parse_args()
 
     report = {"video": str(args.video.resolve()), "errors": [], "frames": []}
     try:
-        verify(args.config.resolve(), args.media.resolve(), args.video.resolve(),
+        config = args.config.resolve()
+        media = args.media.resolve() if args.media else config.parent / "media"
+        verify(config, media, args.video.resolve(),
                args.frames_dir.resolve() if args.frames_dir else None, report)
     except (OSError, ValueError, TypeError, OverflowError) as exc:
         report["errors"].append(str(exc))

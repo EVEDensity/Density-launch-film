@@ -1,6 +1,6 @@
-# Working on a Density Launch Film
+# Working on a Density-video
 
-For a film request, start with the [Density Launch Film skill](plugin/skills/density-launch-film/SKILL.md) and use the repository root for the production commands. [Production guide](DIRECTOR.md)
+For a film request, start with the [Density-video skill](plugin/skills/density-video/SKILL.md) and use the repository root for the production commands. [Production guide](DIRECTOR.md)
 
 Keep each storyboard, selected JPEGs or MP4 clips and source credits under `films/<slug>/`. Put working candidates in `candidate-media/` and exports, previews and review frames in `renders/` under the same film. Both directories are ignored by Git.
 

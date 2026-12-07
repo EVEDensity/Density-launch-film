@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Density Launch Film storyboard",
+  "title": "Density-video storyboard",
   "description": "The Blockbuster preset. Run preflight to validate media indices, filename uniqueness, timing, fonts, JPEGs and MP4s.",
   "type": "object",
   "required": ["opening_word", "opening_sub", "opening_tag", "media", "slams", "chapters", "outro"],

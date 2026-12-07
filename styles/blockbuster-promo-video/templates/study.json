@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/EVEDensity/Density-launch-film/main/styles/blockbuster-promo-video/templates/storyboard.schema.json",
+  "$schema": "https://raw.githubusercontent.com/EVEDensity/Density-video/main/styles/blockbuster-promo-video/templates/storyboard.schema.json",
   "bpm": 128,
   "duration_sec": 60,
   "opening_word": "STUDY",

@@ -1,30 +1,37 @@
-https://github.com/user-attachments/assets/edd64154-875a-46ec-8604-bb37e52c9020
+<h1 align="center">Density-video</h1>
 
-<h1 align="center">Density Launch Film</h1>
+<p align="center"><strong><a href="styleboard/README.md">浏览案例，选一支作为起点 →</a></strong></p>
+
+先看胶囊片尾、Logo 揭晓和数据回顾的差别，再告诉 Agent 想沿用哪一版。每个案例都有本地预览命令，品牌揭晓支持同画面试听 A/C。
 
 <p align="center"><a href="README.md">English</a></p>
 
-<p align="center"><strong>把照片和短片剪成一支跟着节拍走的五幕影片。</strong></p>
+<p align="center"><strong>选案例、看本地预览，再让 Agent 按选定的分镜和配乐出片。</strong></p>
 
-<p align="center">Density Launch Film 是一款适用于 Claude Code、Cursor 和 Codex 的技能。给它 JPEG 照片、MP4 短片和 JSON 分镜，就能制作发布片、预告或年度回顾。片长和 BPM 可调，配乐可选 Original 或 Archive。</p>
+<p align="center">Density-video 提供 Agent Skill 和命令行工具，可以把照片和短片剪成 Blockbuster 影片，也可以编排 Bauhaus 3D 动效。</p>
 
-<p align="center">⭐ 如果你喜欢 Density Launch Film，欢迎在 GitHub 点个 Star，让更多人发现这个项目。</p>
+<p align="center">⭐ 如果你喜欢 Density-video，欢迎在 GitHub 点个 Star，让更多人发现这个项目。</p>
 
 ![年度回顾演示片的五幕关键帧，依次展示字母遮罩、撞击词、遥测章节、频闪剪辑和胶囊窗](docs/demo/five-act-preview.jpg)
+
+[播放年度回顾演示](https://github.com/user-attachments/assets/edd64154-875a-46ec-8604-bb37e52c9020)
 
 <p align="center">字母遮罩 → 撞击词 → 遥测章节 → 频闪剪辑 → 胶囊窗。</p>
 
 <h2 align="center" id="安装-skill">安装 Skill</h2>
 
-安装 Node.js 22.20 或更高版本后，在目标项目目录运行这一条命令，即可为 Claude Code、Cursor 和 Codex 安装技能。
+[下载 v3.0.0 独立 Skill](https://github.com/EVEDensity/Density-video/releases/download/v3.0.0/density-video-v3.0.0.zip) · [各客户端安装位置与运行依赖](docs/toolkit.md#安装-skill)
+
+安装后可以说：「用 Density-video 给我看品牌揭晓案例的 A/C 预览，等我选好再出片。」
+
+克隆仓库，并在 Agent 中打开仓库根目录。
 
 ```sh
-npx -y skills add https://github.com/EVEDensity/Density-launch-film/releases/latest/download/density-launch-film.zip -a claude-code cursor codex -y --copy
+git clone --depth 1 https://github.com/EVEDensity/Density-video.git
+cd Density-video
 ```
 
-只安装到一个客户端时，在 `-a` 后保留对应名称即可。
-
-打开新会话后，可以说「用 Density Launch Film 渲染内置的 15 秒样片，验片后给我 MP4」。重跑安装命令即可升级。WorkBuddy 桌面版可直接导入 ZIP。[下载 Skill ZIP](https://github.com/EVEDensity/Density-launch-film/releases/latest/download/density-launch-film.zip) · [各客户端安装方式](docs/toolkit.md#安装-skill)
+打开新会话后，可以说「用 Density-video 渲染内置的 15 秒样片，验片后给我 MP4」。其他工作区或 WorkBuddy 桌面版可使用从源码构建的独立 ZIP。 [安装与升级方式](docs/toolkit.md#安装-skill)
 
 <h2 align="center" id="渲染内置样片">渲染内置样片</h2>
 
@@ -37,6 +44,8 @@ uv run --no-project --python 3.12 --with-requirements requirements.txt python to
 命令用两张内置图片预检、渲染并验片，生成 15 秒 MP4 和五幕验片图。默认使用 Original 合成配乐，加 `--score archive` 可试听带磁带声与四音主题的 Archive。
 
 <h2 align="center" id="制作自己的影片">制作自己的影片</h2>
+
+用 Blockbuster 编排照片和实拍短片，或用 Bauhaus 编排字形动效、Logo 粒子和数据网格。 [Bauhaus 制作流程](styles/bauhaus-3d-reel/STYLE.md)
 
 复制分镜模板到 `films/my-film/launch-film.json`，修改 `duration_sec`、`bpm` 与各幕字幕。默认 60 秒、128 BPM，输出为 1280×720、30 fps。[分镜模板](styles/blockbuster-promo-video/templates/study.json) · [五幕节拍表](styles/blockbuster-promo-video/STYLE.md)
 

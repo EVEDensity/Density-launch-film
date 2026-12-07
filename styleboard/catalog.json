@@ -1,0 +1,171 @@
+{
+  "styles": {
+    "bauhaus-3d-reel": {
+      "id": "bauhaus-3d-reel",
+      "name": "Bauhaus 3D Reel",
+      "aliases": [
+        "Bauhaus",
+        "包豪斯",
+        "几何动效"
+      ],
+      "look": "字形、三维几何、Logo 粒子与数据网格",
+      "inputs": [
+        "logo",
+        "数字",
+        "数据",
+        "grid"
+      ],
+      "scores": {
+        "original": "A · 原配乐",
+        "groove": "C · 切分低音与鼓边声"
+      },
+      "templates": [
+        "templates/study.json",
+        "templates/brand-reveal.json",
+        "templates/project-recap.json"
+      ],
+      "requirements": "requirements-bauhaus.txt",
+      "resources": [
+        "STYLE.md",
+        "templates/reel.schema.json",
+        "templates/showreel_engine.html",
+        "templates/media/demo-mark.png",
+        "templates/vendor/three.min.js",
+        "templates/vendor/THREE-LICENSE"
+      ]
+    },
+    "blockbuster-promo-video": {
+      "id": "blockbuster-promo-video",
+      "name": "Blockbuster 五幕发布片",
+      "aliases": [
+        "Blockbuster",
+        "五幕",
+        "胶囊"
+      ],
+      "look": "大字遮罩、节拍标题和胶囊片尾",
+      "inputs": [
+        "照片",
+        "视频",
+        "实拍",
+        "photo",
+        "clip"
+      ],
+      "scores": {
+        "original": "Original · 原配乐",
+        "archive": "Archive · 磁带声与四音主题"
+      },
+      "templates": [
+        "templates/study.json"
+      ],
+      "requirements": "requirements.txt",
+      "resources": [
+        "STYLE.md",
+        "templates/storyboard.schema.json",
+        "templates/media/grain.jpg",
+        "templates/media/ridge.jpg"
+      ]
+    }
+  },
+  "cases": {
+    "brand-reveal": {
+      "id": "brand-reveal",
+      "illustration": "styles/bauhaus-3d-reel/templates/media/demo-mark.png",
+      "caption": "示例输入 · 用于粒子揭晓的透明标记",
+      "style": "bauhaus-3d-reel",
+      "title": "几何动效 · Logo 揭晓",
+      "en": "Geometry · logo reveal",
+      "look": "粒子先聚成 Logo，片尾整行 MOTION 从颗粒和短暂的横向错位中收稳。红圆占据第二个 O 的位置，外圈扩散后淡出。A/C 可在同一段画面上试听。",
+      "inputs": "品牌名和透明 Logo PNG，可先用内置示例",
+      "tags": [
+        "品牌揭晓",
+        "品牌",
+        "logo",
+        "揭晓",
+        "brand",
+        "reveal"
+      ],
+      "storyboard": "styles/bauhaus-3d-reel/templates/brand-reveal.json",
+      "preview_sec": [
+        6.5,
+        12.266667
+      ],
+      "prompt": "按 brand-reveal 做，用 C 版节奏揭晓我的 Logo。"
+    },
+    "density-launch": {
+      "id": "density-launch",
+      "illustration": "films/density-launch/media/cassette-rack.jpg",
+      "caption": "档案源图 · 磁带架",
+      "style": "blockbuster-promo-video",
+      "title": "档案发布片 · 胶囊缓推",
+      "en": "Archive launch · single-image finale",
+      "look": "磁带架与泳池组成档案章节，最后一张画面在胶囊中缓慢推进。",
+      "inputs": "照片或视频，以及品牌名和标题",
+      "tags": [
+        "发布片",
+        "档案",
+        "照片",
+        "视频",
+        "archive",
+        "launch"
+      ],
+      "storyboard": "films/density-launch/launch-film.json",
+      "preview_sec": [
+        48,
+        54
+      ],
+      "prompt": "按 Density 发布片做，保留档案章节和单图缓推的片尾。"
+    },
+    "project-recap": {
+      "id": "project-recap",
+      "style": "bauhaus-3d-reel",
+      "title": "立体网格 · 数据回顾",
+      "en": "Data grid · project recap",
+      "look": "网格随数值起伏，中段切到流动字形，片尾接回开头。",
+      "inputs": "一组真实数值和项目名称，可先用示例数据",
+      "tags": [
+        "年度回顾",
+        "回顾",
+        "季度",
+        "数字",
+        "数据",
+        "recap",
+        "grid"
+      ],
+      "storyboard": "styles/bauhaus-3d-reel/templates/project-recap.json",
+      "preview_sec": [
+        0,
+        6
+      ],
+      "prompt": "按 project-recap 做，用我的季度数字驱动网格，保留循环结尾。"
+    },
+    "reel-01": {
+      "id": "reel-01",
+      "illustration": "films/reel-01/media/01-return-wide.jpg",
+      "caption": "档案源图 · 泳池拱廊",
+      "style": "blockbuster-promo-video",
+      "title": "照片快切 · 胶囊轮播",
+      "en": "Photo montage · rotating capsule",
+      "look": "大字快切后，胶囊里的照片持续轮换，标题和署名停在原位。",
+      "inputs": "一组照片或几段视频",
+      "tags": [
+        "年度回顾",
+        "回顾",
+        "照片",
+        "视频",
+        "蒙太奇",
+        "recap",
+        "montage",
+        "Reel 01"
+      ],
+      "storyboard": "films/reel-01/launch-film.json",
+      "preview_sec": [
+        48,
+        54
+      ],
+      "prompt": "按 Reel 01 做，保留胶囊内连续换图，把素材换成我的。",
+      "credits": [
+        "films/reel-01/SOURCES.md"
+      ]
+    }
+  }
+}

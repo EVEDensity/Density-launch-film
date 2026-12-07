@@ -24,7 +24,7 @@ Desktop.ini
 # Unselected media, renders and release build outputs
 /films/*/candidate-media/
 /films/*/renders/
-/plugin/skills/density-launch-film/runtime/
+/plugin/skills/density-video/runtime/
 /docs/demo/*.mp4
 /dist/
 /.local/

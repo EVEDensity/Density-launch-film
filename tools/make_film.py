@@ -1,9 +1,14 @@
-"""Preflight, render and verify a film from prepared JPEGs and MP4s."""
+"""Preflight, render and verify a Blockbuster film or a Bauhaus 3D reel."""
 
 import argparse
 from pathlib import Path
 import subprocess
 import sys
+
+from case_catalog import LEGACY_STYLE, read_catalog, select_case
+from render_bauhaus_3d import make_reel
+from bauhaus import STYLE as BAUHAUS_STYLE, reel_config
+from storyboard import load_config
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,17 +29,30 @@ def make_film(config, media, output, score, *, font_args=()):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", required=True, type=Path, help="Path to the storyboard JSON")
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--config", type=Path, help="Path to the storyboard JSON")
+    source.add_argument("--case", help="Curated case ID from the gallery; use --output in your workspace")
     parser.add_argument("--media", type=Path, help="Prepared JPEG and MP4 directory (default: media/ beside the storyboard)")
     parser.add_argument("--output", type=Path, help="MP4 path (default: renders/ beside the storyboard)")
-    parser.add_argument("--score", choices=SCORES, default="original")
+    parser.add_argument("--score", help="Score ID from the selected style (default: original)")
     for role in FONT_ROLES:
         parser.add_argument(f"--font-{role}", type=Path, help=f"Override the {role} font")
     args = parser.parse_args()
 
-    config = args.config.resolve()
+    catalog = read_catalog()
+    if args.case:
+        if not args.output:
+            parser.error("--case requires --output pointing to an MP4 in your workspace")
+        try:
+            case, _ = select_case(catalog, args.case, args.score)
+        except ValueError as exc:
+            parser.error(str(exc))
+        config = ROOT / case["storyboard"]
+    else:
+        config = args.config.resolve()
     media = args.media or config.parent / "media"
-    suffix = "-archive" if args.score == "archive" else ""
+    score = args.score or "original"
+    suffix = f"-{score}" if score != "original" else ""
     output = (args.output or config.parent / "renders" / f"{config.stem}{suffix}.mp4").resolve()
     if output.suffix.lower() != ".mp4":
         parser.error("--output must end in .mp4")
@@ -44,10 +62,22 @@ def main():
         if font is not None:
             font_args.extend((f"--font-{role}", font))
     try:
-        make_film(config, media, output, args.score, font_args=font_args)
+        storyboard = load_config(config)
+        style_id = storyboard.get("style", LEGACY_STYLE)
+        style = catalog["styles"].get(style_id)
+        if not style or style_id not in (BAUHAUS_STYLE, LEGACY_STYLE):
+            parser.error(f"Unsupported storyboard style: {style_id!r}")
+        if score not in style["scores"]:
+            parser.error(f"{style_id} accepts --score {', '.join(style['scores'])}")
+        if style_id == BAUHAUS_STYLE:
+            if args.media or font_args:
+                parser.error("Use the Bauhaus storyboard to customize its graphics.")
+            make_reel(reel_config(storyboard, config.parent), output, score_profile=score)
+        else:
+            make_film(config, media, output, score, font_args=font_args)
     except subprocess.CalledProcessError as exc:
         parser.exit(1, f"Film production stopped at {Path(exc.cmd[1]).name} (exit code {exc.returncode}).\n")
-    except OSError as exc:
+    except (OSError, ValueError) as exc:
         parser.exit(1, f"Film production failed: {exc}\n")
 
 

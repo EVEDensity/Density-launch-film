@@ -1,0 +1,21 @@
+{
+  "$schema": "./reel.schema.json",
+  "style": "bauhaus-3d-reel",
+  "brand_word": "DENSITY",
+  "theme": "bauhaus_classic",
+  "fps": 60,
+  "bpm": 132,
+  "end_mode": "loop",
+  "flow_word": "RECAP",
+  "hud_title": "DENSITY STUDIES / SAMPLE DATA",
+  "end_subtitle_left": "DENSITY",
+  "end_subtitle_right": "12 PERIODS / 153 TOTAL",
+  "grid_values": [4, 7, 6, 12, 9, 15, 11, 18, 14, 22, 19, 16],
+  "shots": [
+    { "scene": "type", "beats": 4 },
+    { "scene": "grid", "beats": 8 },
+    { "scene": "flow", "beats": 3 },
+    { "scene": "grid", "beats": 5 },
+    { "scene": "end", "beats": 4 }
+  ]
+}

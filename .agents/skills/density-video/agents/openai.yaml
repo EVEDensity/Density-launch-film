@@ -1,0 +1,4 @@
+interface:
+  display_name: "Density-video"
+  short_description: "Create five-act films from photos and clips"
+  default_prompt: "Use $density-video to render and verify a sample with the bundled images."

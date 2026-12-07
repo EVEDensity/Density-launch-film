@@ -1,0 +1,22 @@
+{
+  "$schema": "./reel.schema.json",
+  "style": "bauhaus-3d-reel",
+  "brand_word": "DENSITY",
+  "theme": "bauhaus_classic",
+  "fps": 60,
+  "bpm": 132,
+  "end_mode": "hold",
+  "end_artwork": "motion-lockup",
+  "logo_png": "media/demo-mark.png",
+  "hud_title": "DENSITY STUDIES",
+  "end_subtitle_left": "DENSITY",
+  "end_subtitle_right": "BRAND REVEAL",
+  "shots": [
+    { "scene": "type", "beats": 4 },
+    { "scene": "form", "beats": 6 },
+    { "scene": "grid", "beats": 4 },
+    { "scene": "flow", "beats": 3 },
+    { "scene": "light", "beats": 6 },
+    { "scene": "end", "beats": 4 }
+  ]
+}

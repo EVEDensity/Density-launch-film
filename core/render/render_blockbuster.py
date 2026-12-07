@@ -284,6 +284,8 @@ def main() -> None:
     parser.add_argument("--config", required=True, type=Path, help="Path to storyboard JSON config")
     parser.add_argument("--media", type=Path, help="Prepared JPEG and MP4 directory. Omit to prepare storyboard sources.")
     parser.add_argument("--output", required=True, type=Path, help="Output MP4 file path")
+    parser.add_argument("--excerpt", nargs=2, type=float, metavar=("START", "END"),
+                        help="Render an interval in seconds on the original timeline")
     parser.add_argument("--score", choices=("original", "archive"), default="original",
                         help="Soundtrack preset (default: original)")
     parser.add_argument("--font-display", "--font", help="Display font file for mask and titles")
@@ -296,6 +298,13 @@ def main() -> None:
     f_black, f_mono, f_cjk = storyboard_fonts(cfg, args)
     duration, bpm = timeline.duration, timeline.bpm
     total_frames = timeline.frames
+    first, stop = (round(t * FPS) for t in args.excerpt) if args.excerpt else (0, total_frames)
+    if not 0 <= first < stop <= total_frames:
+        parser.error("--excerpt must lie within the film")
+    # Clip playback counts frames since each cut. Preserve that state when seeking.
+    playback_start = 0 if any(item.format == "mp4" for item in entries) else first
+    video_seek = ["-ss", str((first - playback_start) / FPS)] if first > playback_start else []
+    audio_window = ["-ss", str(first / FPS), "-t", str((stop - first) / FPS)] if args.excerpt else []
     accent = tuple(cfg.get("accent_rgb", [255, 107, 43]))
 
     output = args.output.resolve()
@@ -345,14 +354,14 @@ def main() -> None:
             "ffmpeg", "-y", "-v", "error",
             "-f", "rawvideo", "-vcodec", "rawvideo",
             "-s", f"{W}x{H}", "-pix_fmt", "rgb24", "-r", str(FPS),
-            "-i", "-", "-i", wav_path,
+            *video_seek, "-i", "-", *audio_window, "-i", wav_path,
             "-c:v", "libx264", "-preset", "fast", "-crf", "19", "-pix_fmt", "yuv420p",
             *audio_options, "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest",
             os.path.join(tmpdir, "export.mp4"),
         ]
         proc = cleanup.enter_context(subprocess.Popen(cmd, stdin=subprocess.PIPE))
 
-        for f in range(total_frames):
+        for f in range(playback_start, stop):
             pulse = (f / FPS) / timeline.beat_sec
             beat = timeline.reference(pulse)
             if beat < 15.0:

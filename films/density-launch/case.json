@@ -1,0 +1,24 @@
+{
+  "id": "density-launch",
+  "illustration": "films/density-launch/media/cassette-rack.jpg",
+  "caption": "档案源图 · 磁带架",
+  "style": "blockbuster-promo-video",
+  "title": "档案发布片 · 胶囊缓推",
+  "en": "Archive launch · single-image finale",
+  "look": "磁带架与泳池组成档案章节，最后一张画面在胶囊中缓慢推进。",
+  "inputs": "照片或视频，以及品牌名和标题",
+  "tags": [
+    "发布片",
+    "档案",
+    "照片",
+    "视频",
+    "archive",
+    "launch"
+  ],
+  "storyboard": "films/density-launch/launch-film.json",
+  "preview_sec": [
+    48,
+    54
+  ],
+  "prompt": "按 Density 发布片做，保留档案章节和单图缓推的片尾。"
+}

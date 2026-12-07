@@ -1,0 +1,15 @@
+{
+  "$schema": "./reel.schema.json",
+  "style": "bauhaus-3d-reel",
+  "brand_word": "DENSITY",
+  "type_word_1": "GRID",
+  "type_word_2": "FORM",
+  "flow_word": "FLOW",
+  "hud_title": "DENSITY REEL - 2026",
+  "end_subtitle_left": "SHOWREEL - 2026",
+  "end_subtitle_right": "TYPE / FORM / GRID / FLOW / LIGHT",
+  "theme": "bauhaus_classic",
+  "bpm": 132,
+  "duration_sec": 15,
+  "fps": 60
+}
