@@ -97,8 +97,8 @@ jobs:
           cd "$RUNNER_TEMP/installed density skill/density-video/runtime"
           python -m pip install -r requirements-bauhaus.txt
           python -m playwright install --with-deps --only-shell chromium
-          python tools/preview_case.py --case brand-reveal --compare --out "$RUNNER_TEMP/bauhaus/preview"
-          python tools/make_film.py --case brand-reveal --score groove --output "$RUNNER_TEMP/bauhaus/brand-reveal.mp4"
+          python tools/preview_case.py --case brand-reveal --out "$RUNNER_TEMP/bauhaus/preview"
+          python tools/make_film.py --case brand-reveal --output "$RUNNER_TEMP/bauhaus/brand-reveal.mp4"
 
       - name: Preflight the Chinese captions and JPEGs
         if: runner.os == 'Linux'

@@ -2,7 +2,7 @@
 
 <p align="center"><strong><a href="styleboard/README.md">浏览案例，选一支作为起点 →</a></strong></p>
 
-先看照片蒙太奇的胶囊轮播片尾，或看看几何动效如何揭晓 Logo，再告诉 Agent 想沿用哪一版。每个案例都有本地预览命令，品牌揭晓支持同画面试听 A/C。
+先看照片蒙太奇的胶囊轮播片尾，或看看几何动效如何揭晓 Logo，再告诉 Agent 想沿用哪一支。每个案例都有带配乐的本地预览。
 
 <p align="center"><a href="README.md">English</a></p>
 
@@ -22,7 +22,7 @@
 
 [下载 v3.0.2 独立 Skill](https://github.com/EVEDensity/Density-video/releases/download/v3.0.2/density-video-v3.0.2.zip) · [各客户端安装位置与运行依赖](docs/toolkit.md#安装-skill)
 
-安装后可以说：「用 Density-video 给我看品牌揭晓案例的 A/C 预览，等我选好再出片。」
+安装后可以说：「用 Density-video 给我看品牌揭晓的带配乐预览，等我确认后再出片。」
 
 克隆仓库，并在 Agent 中打开仓库根目录。
 

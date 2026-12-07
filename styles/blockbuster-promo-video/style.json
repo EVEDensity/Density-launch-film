@@ -14,6 +14,7 @@
     "photo",
     "clip"
   ],
+  "default_score": "original",
   "scores": {
     "original": "Original · 原配乐",
     "archive": "Archive · 磁带声与四音主题"

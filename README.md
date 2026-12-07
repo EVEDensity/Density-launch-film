@@ -2,7 +2,7 @@
 
 <p align="center"><strong><a href="styleboard/README.md">Browse the cases and choose a starting point →</a></strong></p>
 
-Pick a photo montage with a rotating capsule finale or a geometric logo reveal. Give the case ID to your agent, or compare a short local excerpt first. The brand reveal has two scores you can audition over the same picture.
+Pick a photo montage with a rotating capsule finale or a geometric logo reveal. Give the case ID to your agent to see a local excerpt with its soundtrack.
 
 <p align="center"><a href="README.zh-CN.md">简体中文</a></p>
 
@@ -22,7 +22,7 @@ Pick a photo montage with a rotating capsule finale or a geometric logo reveal. 
 
 [Download the v3.0.2 standalone skill](https://github.com/EVEDensity/Density-video/releases/download/v3.0.2/density-video-v3.0.2.zip) · [Client setup and runtime requirements](docs/toolkit.md)
 
-After installation, try “Show me the two brand-reveal scores over the same picture. Wait for my choice before rendering the film.”
+After installation, try “Show me the brand reveal preview with sound. Wait for my approval before rendering the film.”
 
 Clone the repository and open its root in your agent.
 

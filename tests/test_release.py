@@ -143,8 +143,11 @@ class DistributionTests(unittest.TestCase):
         self.assertEqual(shortlist("有照片和几段视频，要做年度回顾")[0], "reel-01")
         self.assertEqual(shortlist("只有 Logo 和季度数字"), ["brand-reveal"])
         self.assertEqual(shortlist("年度回顾"), ["reel-01"])
-        case, _ = select_case(catalog, "brand-reveal", "groove")
+        case, style = select_case(catalog, "brand-reveal")
         self.assertTrue(case["storyboard"].endswith("/brand-reveal.json"))
+        self.assertEqual(style["scores"], {style["default_score"]: "配乐"})
+        with self.assertRaises(ValueError):
+            select_case(catalog, "brand-reveal", "original")
         with self.assertRaises(ValueError):
             select_case(catalog, "reel-01", "groove")
 

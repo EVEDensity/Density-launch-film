@@ -34,7 +34,7 @@ def main():
     source.add_argument("--case", help="Curated case ID from the gallery; use --output in your workspace")
     parser.add_argument("--media", type=Path, help="Prepared JPEG and MP4 directory (default: media/ beside the storyboard)")
     parser.add_argument("--output", type=Path, help="MP4 path (default: renders/ beside the storyboard)")
-    parser.add_argument("--score", help="Score ID from the selected style (default: original)")
+    parser.add_argument("--score", help="Override the selected style's default soundtrack where available")
     for role in FONT_ROLES:
         parser.add_argument(f"--font-{role}", type=Path, help=f"Override the {role} font")
     args = parser.parse_args()
@@ -51,11 +51,6 @@ def main():
     else:
         config = args.config.resolve()
     media = args.media or config.parent / "media"
-    score = args.score or "original"
-    suffix = f"-{score}" if score != "original" else ""
-    output = (args.output or config.parent / "renders" / f"{config.stem}{suffix}.mp4").resolve()
-    if output.suffix.lower() != ".mp4":
-        parser.error("--output must end in .mp4")
     font_args = []
     for role in FONT_ROLES:
         font = getattr(args, f"font_{role}")
@@ -67,12 +62,17 @@ def main():
         style = catalog["styles"].get(style_id)
         if not style or style_id not in (BAUHAUS_STYLE, LEGACY_STYLE):
             parser.error(f"Unsupported storyboard style: {style_id!r}")
+        score = args.score if args.score is not None else style["default_score"]
         if score not in style["scores"]:
             parser.error(f"{style_id} accepts --score {', '.join(style['scores'])}")
+        suffix = f"-{score}" if score != style["default_score"] else ""
+        output = (args.output or config.parent / "renders" / f"{config.stem}{suffix}.mp4").resolve()
+        if output.suffix.lower() != ".mp4":
+            parser.error("--output must end in .mp4")
         if style_id == BAUHAUS_STYLE:
             if args.media or font_args:
                 parser.error("Use the Bauhaus storyboard to customize its graphics.")
-            make_reel(reel_config(storyboard, config.parent), output, score_profile=score)
+            make_reel(reel_config(storyboard, config.parent), output)
         else:
             make_film(config, media, output, score, font_args=font_args)
     except subprocess.CalledProcessError as exc:

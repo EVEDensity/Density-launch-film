@@ -16,11 +16,8 @@ from bauhaus import TEMPLATE, frame_edges, reel_config
 from storyboard import load_config
 
 
-BAUHAUS_SCORES = ("original", "groove")
-
-
 def add_groove(stereo, timeline, fps, beat_sec, sample_rate):
-    """Arrange version C over the original drums, following the actual shot cuts."""
+    """Add offbeat bass and rim hits over the drums at the actual shot cuts."""
     import numpy as np
 
     rng = np.random.default_rng(173)
@@ -71,9 +68,7 @@ def add_groove(stereo, timeline, fps, beat_sec, sample_rate):
         bass_stab(reveal + beat_sec, 130.81, 0.12, 0.13)
 
 
-def synthesize_score(wav_path, config, *, score="original"):
-    if score not in BAUHAUS_SCORES:
-        raise ValueError(f"Unknown Bauhaus score: {score}")
+def synthesize_score(wav_path, config):
     import numpy as np
 
     sr = 44100
@@ -159,15 +154,14 @@ def synthesize_score(wav_path, config, *, score="original"):
     mix_r = np.tanh(mix_r * 0.95)
     peak = max(np.max(np.abs(mix_l)), np.max(np.abs(mix_r))) + 1e-6
     stereo = np.stack([mix_l / peak * 0.90, mix_r / peak * 0.90], axis=-1)
-    if score == "groove":
-        add_groove(stereo, timeline, fps, beat_sec, sr)
-        ceiling = 0.875
-        stereo *= 10 ** (0.8 / 20) / max(1, np.max(np.abs(stereo)) / ceiling)
-        # Match the audition's level while rounding off the loudest sample peaks.
-        knee = 0.76
-        magnitude = np.abs(stereo)
-        excess = np.maximum(magnitude - knee, 0)
-        stereo = np.sign(stereo) * (np.minimum(magnitude, knee) + (ceiling - knee) * np.tanh(excess / (ceiling - knee)))
+    add_groove(stereo, timeline, fps, beat_sec, sr)
+    ceiling = 0.875
+    stereo *= 10 ** (0.8 / 20) / max(1, np.max(np.abs(stereo)) / ceiling)
+    # Match the audition's level while rounding off the loudest sample peaks.
+    knee = 0.76
+    magnitude = np.abs(stereo)
+    excess = np.maximum(magnitude - knee, 0)
+    stereo = np.sign(stereo) * (np.minimum(magnitude, knee) + (ceiling - knee) * np.tanh(excess / (ceiling - knee)))
     stereo[:441] *= np.linspace(0, 1, 441)[:, None]
     stereo[-4410:] *= np.linspace(1, 0, 4410)[:, None]
     pcm = (np.clip(stereo, -1.0, 1.0) * 32767).astype(np.int16)
@@ -247,7 +241,7 @@ def render_mp4(config, boundaries, preview, score, video, *, software_gl=False, 
         raise ValueError(f"Chromium could not render the reel: {detail}") from exc
 
 
-def make_reel(config, output, *, score_profile="original", preview_only=False, software_gl=False):
+def make_reel(config, output, *, preview_only=False, software_gl=False):
     output = output.resolve()
     if output.suffix.lower() != ".mp4":
         raise ValueError("--output must specify an MP4 file for the reel.")
@@ -261,7 +255,7 @@ def make_reel(config, output, *, score_profile="original", preview_only=False, s
         staging = Path(temporary)
         preview, score = staging / "preview.html", staging / "score.wav"
         build_preview(config, preview)
-        synthesize_score(str(score), config, score=score_profile)
+        synthesize_score(str(score), config)
         if not preview_only:
             video = staging / output.name
             report = {"video": str(output), "errors": [], "frames": [],
@@ -288,14 +282,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True, help="Directory for MP4, preview and review frames")
-    parser.add_argument("--score", choices=BAUHAUS_SCORES, default="original")
+    parser.add_argument("--score", choices=("groove",), help=argparse.SUPPRESS)
     parser.add_argument("--preview-only", action="store_true", help="Generate HTML and WAV without Chromium")
     parser.add_argument("--software-gl", action="store_true", help="Force Chromium's software WebGL renderer")
     args = parser.parse_args()
     try:
-        filename = "bauhaus-reel-groove.mp4" if args.score == "groove" else "bauhaus-reel.mp4"
-        make_reel(reel_config(load_config(args.config), args.config.parent), args.out / filename,
-                  score_profile=args.score, preview_only=args.preview_only, software_gl=args.software_gl)
+        make_reel(reel_config(load_config(args.config), args.config.parent), args.out / "bauhaus-reel.mp4",
+                  preview_only=args.preview_only, software_gl=args.software_gl)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         parser.exit(1, f"Bauhaus reel failed: {exc}\n")
 

@@ -13,9 +13,9 @@
     "数据",
     "grid"
   ],
+  "default_score": "groove",
   "scores": {
-    "original": "A · 原配乐",
-    "groove": "C · 切分低音与鼓边声"
+    "groove": "配乐"
   },
   "templates": [
     "templates/study.json",

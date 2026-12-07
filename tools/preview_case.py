@@ -51,7 +51,7 @@ def preview(case, scores, out):
         for score in scores:
             if case["style"] == BAUHAUS_STYLE:
                 wave = work / "score.wav"
-                synthesize_score(str(wave), reel, score=score)
+                synthesize_score(str(wave), reel)
                 if not picture.exists():
                     render_mp4(reel, edges, html, wave, picture, frame_range=(first, stop))
                 audio_args = ["-ss", str(first / fps), "-t", str((stop - first) / fps), "-i", str(wave)]
@@ -61,7 +61,8 @@ def preview(case, scores, out):
                                 "--output", str(picture), "--score", score, "--excerpt",
                                 str(start), str(end)], check=True)
                 audio_args = ["-i", str(picture)]
-            result = work / f"{case['id']}-{score}.mp4"
+            suffix = "" if case["style"] == BAUHAUS_STYLE else f"-{score}"
+            result = work / f"{case['id']}{suffix}.mp4"
             audition(picture, audio_args, result)
             pending.append(result)
         for result in pending:
@@ -73,12 +74,14 @@ def main():
     parser.add_argument("--case", required=True, help="Case ID from the gallery")
     parser.add_argument("--out", required=True, type=Path, help="Local preview directory")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--score", help="One compatible score (default: original)")
+    mode.add_argument("--score", help="Override the selected style's default soundtrack where available")
     mode.add_argument("--compare", action="store_true", help="Export all compatible scores")
     args = parser.parse_args()
     try:
         case, style = select_case(read_catalog(), args.case, args.score)
-        preview(case, list(style["scores"]) if args.compare else [args.score or "original"], args.out.resolve())
+        score = args.score if args.score is not None else style["default_score"]
+        scores = list(style["scores"]) if args.compare else [score]
+        preview(case, scores, args.out.resolve())
     except (ValueError, OSError, subprocess.SubprocessError) as exc:
         parser.exit(1, f"Preview failed: {exc}\n")
 

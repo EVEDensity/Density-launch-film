@@ -1,6 +1,6 @@
 # 浏览案例，选一支作为起点
 
-先挑画面或片尾，再选配乐。复制案例下面的句子给 Agent，也可以只报案例 ID，沿用原配乐。
+先挑风格和案例。复制案例下面的句子给 Agent，也可以只报案例 ID，预览会自动带上配乐。
 Browse by look, copy a case ID, then preview or render it with your agent.
 
 以下命令从仓库根目录运行。独立安装后从 Skill 的 `runtime/` 运行，将 `--out` 换成自己工作区的绝对路径。
@@ -11,13 +11,13 @@ Geometry · logo reveal · `brand-reveal`
 
 ![示例输入 · 用于粒子揭晓的透明标记](../styles/bauhaus-3d-reel/templates/media/demo-mark.png)
 
-粒子先聚成 Logo，片尾整行 MOTION 从颗粒和短暂的横向错位中收稳。红圆占据第二个 O 的位置，外圈扩散后淡出。A/C 可在同一段画面上试听。
+粒子先聚成 Logo，片尾整行 MOTION 从颗粒和短暂的横向错位中收稳。红圆占据第二个 O 的位置，外圈扩散后淡出。
 
 适用素材：品牌名和透明 Logo PNG，可先用内置示例。
 
-可选配乐：A · 原配乐 (`original`) / C · 切分低音与鼓边声 (`groove`)。
+配乐随预览播放。
 
-> 按 brand-reveal 做，用 C 版节奏揭晓我的 Logo。
+> 按 brand-reveal 做，先给我看 Logo 揭晓的带配乐预览。
 
 [分镜](../styles/bauhaus-3d-reel/templates/brand-reveal.json) · [风格说明](../styles/bauhaus-3d-reel/STYLE.md)
 
@@ -45,7 +45,7 @@ Photo montage · rotating capsule · `reel-01`
 uv run --no-project --python 3.12 --with-requirements requirements.txt python tools/preview_case.py --case reel-01 --out films/reel-01/renders/preview
 ```
 
-Bauhaus 首次导出前，按[浏览器安装步骤](../styles/bauhaus-3d-reel/STYLE.md)安装 Chromium。本地预览可以用 `--score groove` 单听 C，或用 `--compare` 对比同画面的两个配乐。
-选定后运行 `tools/make_film.py --case <ID> --score <配乐> --output <工作区>/renders/film.mp4`。
+Bauhaus 首次导出前，按[浏览器安装步骤](../styles/bauhaus-3d-reel/STYLE.md)安装 Chromium。
+确认预览后运行 `tools/make_film.py --case <ID> --output <工作区>/renders/film.mp4`。如果预览时为 Blockbuster 指定了配乐，出片时沿用同一 `--score`。
 
 Reel 01 的素材来自 Density | AI魔法师，档案网站的 3D 建模由 Hi3D 制作。转载时保留署名并在发布平台 @ 作者。[素材授权](../LICENSES/media.md) · [Reel 01 素材映射](../films/reel-01/SOURCES.md)

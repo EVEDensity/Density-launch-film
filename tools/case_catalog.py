@@ -26,7 +26,7 @@ def build_catalog(root=ROOT):
     for manifest in sorted(root.glob("styles/*/style.json")):
         style = load_config(manifest)
         key = style["id"]
-        if key != manifest.parent.name or "original" not in style["scores"]:
+        if key != manifest.parent.name or style.get("default_score") not in style["scores"]:
             raise ValueError(f"Invalid style ID or default score: {manifest}")
         for name in [*style["templates"], *style["resources"]]:
             resource = checked_file(manifest.parent, name)
@@ -64,28 +64,32 @@ def build_catalog(root=ROOT):
 
 def gallery(catalog):
     lines = ["# 浏览案例，选一支作为起点", "",
-             "先挑画面或片尾，再选配乐。复制案例下面的句子给 Agent，也可以只报案例 ID，沿用原配乐。",
+             "先挑风格和案例。复制案例下面的句子给 Agent，也可以只报案例 ID，预览会自动带上配乐。",
              "Browse by look, copy a case ID, then preview or render it with your agent.", "",
              "以下命令从仓库根目录运行。独立安装后从 Skill 的 `runtime/` 运行，"
              "将 `--out` 换成自己工作区的绝对路径。", ""]
     for case in catalog["cases"].values():
         style = catalog["styles"][case["style"]]
+        scores = style["scores"]
+        soundtrack = "配乐随预览播放。"
+        if len(scores) > 1:
+            soundtrack = "可选配乐：" + " / ".join(f"{label} (`{code}`)" for code, label in scores.items()) + "。"
         key = case["id"]
         lines.extend([f"## {case['title']}", "", f"{case['en']} · `{key}`", ""])
         if "illustration" in case:
             lines.extend([f"![{case['caption']}](../{case['illustration']})", ""])
         lines.extend([case["look"], "",
                       f"适用素材：{case['inputs']}。", "",
-                      "可选配乐：" + " / ".join(f"{label} (`{code}`)" for code, label in style["scores"].items()) + "。", "",
+                      soundtrack, "",
                       f"> {case['prompt']}", "",
                       f"[分镜](../{case['storyboard']}) · [风格说明](../styles/{style['id']}/STYLE.md)", "",
                       "```sh",
                       f"uv run --no-project --python 3.12 --with-requirements {style['requirements']} "
                       f"python tools/preview_case.py --case {key} --out films/{key}/renders/preview",
                       "```", ""])
-    lines.extend(["Bauhaus 首次导出前，按[浏览器安装步骤](../styles/bauhaus-3d-reel/STYLE.md)安装 Chromium。"
-                  "本地预览可以用 `--score groove` 单听 C，或用 `--compare` 对比同画面的两个配乐。",
-                  "选定后运行 `tools/make_film.py --case <ID> --score <配乐> --output <工作区>/renders/film.mp4`。", "",
+    lines.extend(["Bauhaus 首次导出前，按[浏览器安装步骤](../styles/bauhaus-3d-reel/STYLE.md)安装 Chromium。",
+                  "确认预览后运行 `tools/make_film.py --case <ID> --output <工作区>/renders/film.mp4`。"
+                  "如果预览时为 Blockbuster 指定了配乐，出片时沿用同一 `--score`。", "",
                   "Reel 01 的素材来自 Density | AI魔法师，档案网站的 3D 建模由 Hi3D 制作。"
                   "转载时保留署名并在发布平台 @ 作者。[素材授权](../LICENSES/media.md) · "
                   "[Reel 01 素材映射](../films/reel-01/SOURCES.md)", ""])

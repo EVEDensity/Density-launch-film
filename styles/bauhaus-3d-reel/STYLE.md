@@ -32,7 +32,7 @@ uv run --no-project --python 3.12 --with-requirements requirements-bauhaus.txt p
 
 For a custom film, copy the storyboard under `films/<slug>/`. Keep its schema link pointed at the bundled schema. With `--output` omitted, the pipeline writes the MP4 to `renders/` next to the storyboard. From a standalone install, use absolute paths in the film workspace.
 
-Pass `--score groove` to use the version C arrangement. It keeps the original drums, adds short offbeat bass notes and rim hits, and pulls back a quarter beat before the final brand card. The accents follow the storyboard's BPM and actual cut frames. The same option works with the preview command below.
+The soundtrack plays in the preview and the full export. Its offbeat bass, rim hits and quarter-beat pause before the final brand card follow the storyboard's BPM and cut frames.
 
 The export includes an MP4, one review JPEG per shot, `preview.html` and `score.wav`. Give each version its own output directory so its HTML and WAV stay together. Chromium exports frame by frame, so 60 fps export can take several minutes. Inspect the review images, play the export and inspect the final hold or loop. To recheck the media properties of an existing MP4, run `python tools/verify_render.py --config <storyboard> --video <mp4>` using Python, ffprobe and FFmpeg.
 
