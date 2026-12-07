@@ -19,8 +19,7 @@
   },
   "templates": [
     "templates/study.json",
-    "templates/brand-reveal.json",
-    "templates/project-recap.json"
+    "templates/brand-reveal.json"
   ],
   "requirements": "requirements-bauhaus.txt",
   "resources": [

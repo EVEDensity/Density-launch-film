@@ -2,7 +2,7 @@
 
 <p align="center"><strong><a href="styleboard/README.md">浏览案例，选一支作为起点 →</a></strong></p>
 
-先看胶囊片尾、Logo 揭晓和数据回顾的差别，再告诉 Agent 想沿用哪一版。每个案例都有本地预览命令，品牌揭晓支持同画面试听 A/C。
+先看照片蒙太奇的胶囊轮播片尾，或看看几何动效如何揭晓 Logo，再告诉 Agent 想沿用哪一版。每个案例都有本地预览命令，品牌揭晓支持同画面试听 A/C。
 
 <p align="center"><a href="README.md">English</a></p>
 

@@ -64,6 +64,9 @@ class DistributionTests(unittest.TestCase):
                                  "runtime/styles/blockbuster-promo-video/templates/storyboard.schema.json"):
                     self.assertIn(f"{SKILL.name}/{relative}", members)
                 self.assertFalse(any({"renders", "candidate-media"} & set(member.split("/")) for member in members))
+                self.assertNotIn(
+                    f"{SKILL.name}/runtime/styles/bauhaus-3d-reel/templates/project-recap.json", members
+                )
                 index = json.loads(archive.read(f"{SKILL.name}/runtime/styleboard/catalog.json"))
                 for case in index["cases"].values():
                     story_path = f"{SKILL.name}/runtime/{case['storyboard']}"
@@ -105,7 +108,7 @@ class DistributionTests(unittest.TestCase):
             self.assertTrue(options[1].startswith("2. Bauhaus 3D Reel"))
             for style, query, expected in (
                 ("blockbuster-promo-video", "logo", {"reel-01"}),
-                ("bauhaus-3d-reel", "photo", {"brand-reveal", "project-recap"}),
+                ("bauhaus-3d-reel", "photo", {"brand-reveal"}),
             ):
                 with self.subTest(style=style):
                     cases = run(catalog_cli, "--style", style, "--query", query, cwd=temp)
@@ -138,8 +141,8 @@ class DistributionTests(unittest.TestCase):
         def shortlist(brief):
             return [case["id"] for case in search(catalog, brief)]
         self.assertEqual(shortlist("有照片和几段视频，要做年度回顾")[0], "reel-01")
-        self.assertEqual(set(shortlist("只有 Logo 和季度数字")[:2]), {"brand-reveal", "project-recap"})
-        self.assertEqual(set(shortlist("年度回顾")[:2]), {"project-recap", "reel-01"})
+        self.assertEqual(shortlist("只有 Logo 和季度数字"), ["brand-reveal"])
+        self.assertEqual(shortlist("年度回顾"), ["reel-01"])
         case, _ = select_case(catalog, "brand-reveal", "groove")
         self.assertTrue(case["storyboard"].endswith("/brand-reveal.json"))
         with self.assertRaises(ValueError):

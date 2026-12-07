@@ -21,8 +21,7 @@
       },
       "templates": [
         "templates/study.json",
-        "templates/brand-reveal.json",
-        "templates/project-recap.json"
+        "templates/brand-reveal.json"
       ],
       "requirements": "requirements-bauhaus.txt",
       "resources": [
@@ -90,29 +89,6 @@
         12.266667
       ],
       "prompt": "按 brand-reveal 做，用 C 版节奏揭晓我的 Logo。"
-    },
-    "project-recap": {
-      "id": "project-recap",
-      "style": "bauhaus-3d-reel",
-      "title": "立体网格 · 数据回顾",
-      "en": "Data grid · project recap",
-      "look": "网格随数值起伏，中段切到流动字形，片尾接回开头。",
-      "inputs": "一组真实数值和项目名称，可先用示例数据",
-      "tags": [
-        "年度回顾",
-        "回顾",
-        "季度",
-        "数字",
-        "数据",
-        "recap",
-        "grid"
-      ],
-      "storyboard": "styles/bauhaus-3d-reel/templates/project-recap.json",
-      "preview_sec": [
-        0,
-        6
-      ],
-      "prompt": "按 project-recap 做，用我的季度数字驱动网格，保留循环结尾。"
     },
     "reel-01": {
       "id": "reel-01",

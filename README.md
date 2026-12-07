@@ -2,7 +2,7 @@
 
 <p align="center"><strong><a href="styleboard/README.md">Browse the cases and choose a starting point →</a></strong></p>
 
-Pick a capsule finale, a logo reveal or a data recap. Give the case ID to your agent, or compare a short local excerpt first. The brand reveal has two scores you can audition over the same picture.
+Pick a photo montage with a rotating capsule finale or a geometric logo reveal. Give the case ID to your agent, or compare a short local excerpt first. The brand reveal has two scores you can audition over the same picture.
 
 <p align="center"><a href="README.zh-CN.md">简体中文</a></p>
 

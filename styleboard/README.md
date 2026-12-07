@@ -25,24 +25,6 @@ Geometry · logo reveal · `brand-reveal`
 uv run --no-project --python 3.12 --with-requirements requirements-bauhaus.txt python tools/preview_case.py --case brand-reveal --out films/brand-reveal/renders/preview
 ```
 
-## 立体网格 · 数据回顾
-
-Data grid · project recap · `project-recap`
-
-网格随数值起伏，中段切到流动字形，片尾接回开头。
-
-适用素材：一组真实数值和项目名称，可先用示例数据。
-
-可选配乐：A · 原配乐 (`original`) / C · 切分低音与鼓边声 (`groove`)。
-
-> 按 project-recap 做，用我的季度数字驱动网格，保留循环结尾。
-
-[分镜](../styles/bauhaus-3d-reel/templates/project-recap.json) · [风格说明](../styles/bauhaus-3d-reel/STYLE.md)
-
-```sh
-uv run --no-project --python 3.12 --with-requirements requirements-bauhaus.txt python tools/preview_case.py --case project-recap --out films/project-recap/renders/preview
-```
-
 ## 照片快切 · 胶囊轮播
 
 Photo montage · rotating capsule · `reel-01`
