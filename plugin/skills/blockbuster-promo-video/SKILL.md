@@ -5,6 +5,8 @@ description: Create or verify a photo promo in Density's five-act Blockbuster st
 
 # Blockbuster Promo Video
 
+[Apache 2.0 license](runtime/LICENSE) · [Copyright and scope](runtime/NOTICE)
+
 The complete Python renderer, verifier, fetching tool, dependencies, guide, and offline starter are under [runtime/](runtime/) beside this file. Resolve paths from this Skill when installed. Keep the film workspace and exports separate from the installed runtime.
 
 - **Storyboard.** Read the [style and beat map](runtime/styles/blockbuster-promo-video/STYLE.md). Start from the [neutral storyboard](runtime/styles/blockbuster-promo-video/templates/study.json) and its two bundled abstract JPEGs, or use the selected film’s own JSON and images. Set duration_sec and bpm from the brief (defaults 60 s and 128 BPM). The five acts reflow together at 1280×720 and 30 fps. For short films, reduce chapter count and copy until each can be read on playback.

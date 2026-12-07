@@ -13,7 +13,7 @@
 | [tools/](tools/) | 抓取素材、核验 MP4 和导出验片关键帧 |
 | [films/](films/) | 每部影片独立的分镜和素材。成片、片尾预览和关键帧放在本片的本地 `renders/` |
 | [DIRECTOR.md](DIRECTOR.md) · [docs/](docs/) | 分镜字段、制作与验片流程，以及通用示例 |
-| [LICENSE](LICENSE) · [LICENSES/](LICENSES/) | 工具的原有许可和影片素材出处 |
+| [LICENSE](LICENSE) · [LICENSES/](LICENSES/) | 工具和独立 Skill 采用 Apache 2.0，影片素材按来源条款署名 |
 
 ## 从 Agent 调用
 

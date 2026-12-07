@@ -1,9 +1,9 @@
 {
   "name": "blockbuster-promo-video",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Storyboard, render and verify a Density launch film with the Blockbuster Promo Video skill.",
   "repository": "https://github.com/EVEDensity/Density-launch-film",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "author": {
     "name": "EVEDensity",
     "url": "https://github.com/EVEDensity"
