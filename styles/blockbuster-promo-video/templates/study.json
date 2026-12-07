@@ -32,14 +32,12 @@
     {
       "media_index": 0,
       "title_en": "The ridgeline",
-      "title_zh": "Across the horizon",
-      "path": "field / ridge"
+      "title_zh": "Across the horizon"
     },
     {
       "media_index": 1,
       "title_en": "The surface",
-      "title_zh": "A closer look",
-      "path": "field / grain"
+      "title_zh": "A closer look"
     }
   ],
   "climax_stamps": [
@@ -49,7 +47,6 @@
   ],
   "outro": {
     "headline": "Field notes.",
-    "brand": "A landscape study",
-    "path": "field / end"
+    "brand": "A landscape study"
   }
 }

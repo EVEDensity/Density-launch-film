@@ -64,12 +64,11 @@
       "minItems": 1,
       "items": {
         "type": "object",
-        "required": ["media_index", "title_en", "title_zh", "path"],
+        "required": ["media_index", "title_en", "title_zh"],
         "properties": {
           "media_index": { "$ref": "#/$defs/mediaIndex" },
           "title_en": { "type": "string" },
           "title_zh": { "type": "string" },
-          "path": { "type": "string" },
           "telemetry": { "type": "string" },
           "badge": { "type": "string" }
         }
@@ -77,11 +76,10 @@
     },
     "outro": {
       "type": "object",
-      "required": ["headline", "brand", "path"],
+      "required": ["headline", "brand"],
       "properties": {
         "headline": { "type": "string" },
         "brand": { "type": "string" },
-        "path": { "type": "string" },
         "media_index": { "$ref": "#/$defs/optionalMediaIndex" }
       }
     }

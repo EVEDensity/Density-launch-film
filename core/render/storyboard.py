@@ -174,12 +174,12 @@ def validate_storyboard(config):
         _check_index(slam.get("flash_media_index"), f"{label}.flash_media_index", len(media), optional=True)
 
     for label, chapter in _object_list(config, "chapters"):
-        _check_text(chapter, ("title_en", "title_zh", "path"), optional=("telemetry", "badge"), prefix=f"{label}.")
+        _check_text(chapter, ("title_en", "title_zh"), optional=("telemetry", "badge"), prefix=f"{label}.")
         _check_index(chapter.get("media_index"), f"{label}.media_index", len(media))
 
     outro = config.get("outro")
     if not isinstance(outro, dict):
         raise ValueError("outro must be an object.")
-    _check_text(outro, ("headline", "brand", "path"), prefix="outro.")
+    _check_text(outro, ("headline", "brand"), prefix="outro.")
     _check_index(outro.get("media_index"), "outro.media_index", len(media), optional=True)
     return timeline, media

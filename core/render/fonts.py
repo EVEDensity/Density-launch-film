@@ -36,8 +36,8 @@ def storyboard_fonts(cfg, args):
                     *(c["title_en"] for c in chapters), *(s["text"] for s in slams), "0123456789"]
     caption_text = [cfg["opening_sub"], outro["brand"], *(c["title_zh"] for c in chapters),
                     *(s.get("sub", "") for s in slams)]
-    mono_text = [cfg["opening_tag"], outro["path"], "0123456789/|",
-                 *(c.get(k, "") for c in chapters for k in ("path", "telemetry", "badge"))]
+    mono_text = [cfg["opening_tag"], "0123456789/|",
+                 *(c.get(k, "") for c in chapters for k in ("telemetry", "badge"))]
     display = select_font("display", args.font_display, [
         linux / "opentype/inter/InterDisplay-Black.otf", linux / "truetype/dejavu/DejaVuSans-Bold.ttf",
         win / "ariblk.ttf", win / "arialbd.ttf", mac / "Supplemental/Arial Black.ttf",

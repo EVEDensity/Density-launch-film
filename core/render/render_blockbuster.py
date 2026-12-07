@@ -297,7 +297,6 @@ def main() -> None:
     duration, bpm = timeline.duration, timeline.bpm
     total_frames = timeline.frames
     accent = tuple(cfg.get("accent_rgb", [255, 107, 43]))
-    amber = (245, 194, 92)
 
     output = args.output.resolve()
     media_dir = args.media
@@ -420,10 +419,6 @@ def main() -> None:
                 prog = (ci + lbeat / ch_len) / len(chapters)
                 od.rectangle((54, bh + 10, W - 54, bh + 12), fill=(255, 255, 255, 55))
                 od.rectangle((54, bh + 10, int(54 + (W - 108) * prog), bh + 13), fill=(*accent, 240))
-                pstr = ch["path"]
-                chars = min(len(pstr), int(clamp(lbeat / 1.2) * len(pstr)))
-                od.ellipse((54, bh + 26, 62, bh + 34), fill=(*accent, 245))
-                od.text((74, bh + 20), pstr[:chars], font=get_font(f_mono, 15), fill=(*amber, 240))
                 tel = f"{ch.get('telemetry', '')}  |  {ci + 1:02d}/{len(chapters):02d}"
                 tb = od.textbbox((0, 0), tel, font=get_font(f_mono, 14))
                 od.text((W - 54 - (tb[2] - tb[0]), bh + 21), tel, font=get_font(f_mono, 14), fill=(255, 255, 255, 215))
@@ -480,11 +475,9 @@ def main() -> None:
                 if tp > 0.01:
                     d = ImageDraw.Draw(frame)
                     c_ink = tuple(int(IVORY[i] + (OBSIDIAN[i] - IVORY[i]) * tp) for i in range(3))
-                    c_mut = tuple(int(IVORY[i] + (MUTED[i] - IVORY[i]) * tp) for i in range(3))
                     dy = int((1.0 - tp) * 20)
                     draw_centered(d, outro["headline"], y0 - 76 + dy, get_font(f_black, 52), c_ink)
                     draw_centered(d, outro["brand"], y0 + ch_px + 58 - dy // 2, get_font(f_cjk, 24), c_ink)
-                    draw_centered(d, outro["path"], y0 + ch_px + 96 - dy // 2, get_font(f_mono, 15), c_mut)
 
             proc.stdin.write(frame.tobytes())
 

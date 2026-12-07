@@ -35,9 +35,9 @@ The template's `$schema` enables field completion and structural checks in compa
 | `opening_word`, `opening_sub`, `opening_tag` | Strings for the image mask, subtitle and small label. |
 | `media` | One or more JPEG or MP4 entries. Each has a filename-safe `key`, unique without regard to case. Set `format` to `"mp4"` for a prepared clip. When `format` is omitted, an `.mp4` `local_file` selects MP4 and other entries default to JPEG. |
 | `slams` | One or more title cards with string `text`. Optional fields are string `sub`, boolean `dark` and `flash_media_index`. |
-| `chapters` | One or more chapters with `media_index` and strings `title_en`, `title_zh`, `path`. Optional `telemetry` and `badge` are strings. |
+| `chapters` | One or more chapters with `media_index` and strings `title_en`, `title_zh`. Optional `telemetry` and `badge` are strings. |
 | `accent_rgb`, `climax_stamps` | Optional. Accent is three integers from 0 to 255. Stamps are a non-empty array of strings. |
-| `outro` | Strings `headline`, `brand`, `path`. Set `media_index` to keep a specific asset in the capsule. Omit it or use `null` to cycle through `media`. |
+| `outro` | Strings `headline`, `brand`. Set `media_index` to keep a specific asset in the capsule. Omit it or use `null` to cycle through `media`. |
 
 All media indices are zero-based integers smaller than the number of media entries. Omit `flash_media_index` or use `null` for a title card without a media flash.
 
