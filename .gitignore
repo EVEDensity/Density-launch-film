@@ -15,6 +15,8 @@ venv/
 !.env.example
 /.claude/settings.local.json
 /.codebuddy/settings.local.json
+/.idea/workspace.xml
+/.vscode/*.local.json
 .DS_Store
 Thumbs.db
 Desktop.ini
@@ -23,3 +25,4 @@ Desktop.ini
 /films/*/candidate-media/
 /films/*/renders/
 /dist/
+/.local/

@@ -21,7 +21,7 @@ cd Density-launch-film
 
 ### 在其他工作区使用
 
-在 GitHub 的 Actions 页打开通过检查的 **Check Density Launch Film** 运行，从 Artifacts 下载 `density-launch-film-v<版本>.zip`。也可以从仓库复制完整的 Skill 目录。ZIP 解压后的顶层目录为 `density-launch-film/`，其中有 `SKILL.md`、`runtime/` 和客户端元数据。表中的 `~` 指当前系统用户的主目录。 [Skill 目录](../plugin/skills/density-launch-film/) · [首次运行](../DIRECTOR.md#first-run)
+从 GitHub Releases 下载 `density-launch-film-v<版本>.zip`。需要测试开发版时，可以从通过检查的 Actions 运行下载 ZIP，或复制仓库中的完整 Skill 目录。ZIP 解压后的顶层目录为 `density-launch-film/`，其中有 `SKILL.md`、`runtime/` 和客户端元数据。表中的 `~` 指当前系统用户的主目录。 [Releases](https://github.com/EVEDensity/Density-launch-film/releases) · [Skill 目录](../plugin/skills/density-launch-film/) · [首次运行](../DIRECTOR.md#first-run)
 
 | 客户端 | 独立安装 |
 | --- | --- |
@@ -41,6 +41,10 @@ claude plugin install density-launch-film@density-film
 
 将手动安装的旧版 `blockbuster-promo-video` 目录替换成新包即可升级。通过 Claude 安装的旧版可以卸载原插件，运行 `claude plugin marketplace update density-film` 后按新名称安装。
 
+### 验收客户端安装
+
+打开新会话，在项目入口或安装列表中确认能找到 `density-launch-film`，然后发出「用 Density Launch Film 渲染内置的 15 秒样片，验片后给我 MP4」。跨工作区独立安装时，把输出目录设在可写的工作区。验收时确认有一个 15 秒 MP4、五张验片图，以及值为 `true` 的 `ok` 字段。三平台 CI 验证独立运行时，Skill 菜单和 WorkBuddy 桌面导入可以在对应客户端用同一请求验收。
+
 ## 维护与发布
 
 仓库根目录的 `core/`、`styles/`、`tools/`、`requirements.txt` 和 `DIRECTOR.md` 是运行时的源文件。运行打包工具会刷新独立运行时及各客户端的项目入口。 [Skill 正文](../plugin/skills/density-launch-film/SKILL.md) · [制作流程](../DIRECTOR.md)
@@ -48,7 +52,8 @@ claude plugin install density-launch-film@density-film
 1. 从仓库根目录执行 `python tools/package_skill.py`，将更新后的运行时和项目入口一并提交。
 2. 执行 `python tools/package_skill.py --check`，并用装好 `requirements.txt` 的 Python 执行 `python -m unittest discover -s tests -v`。
 3. 发布时更新 `plugin/.claude-plugin/plugin.json` 的版本，再执行 `python tools/package_skill.py --archive`。可在 `--archive` 后指定其他输出目录。ZIP 默认写入 `dist/`。
+4. 在包含该版本的提交上推送对应的 `v<版本>` 标签。三平台均通过后，工作流会把已验收的 ZIP 附到 GitHub Release。标签必须与 ZIP 的版本一致。
 
 GitHub Actions 构建一份 ZIP，并在 Windows、macOS、Linux runner 上把它解压到仓库外，用内置 JPEG 渲染并验片。Linux 额外预检一份中文分镜。 [检查工作流](../.github/workflows/check.yml)
 
-`films/<slug>/media/` 保存用于复现的选定素材和署名。`films/<slug>/candidate-media/`、`films/<slug>/renders/` 和 `dist/` 是本机生成目录。若某部影片是本机草稿，可在本机的 `.git/info/exclude` 加上它的完整影片目录路径。 [Git 忽略规则](../.gitignore)
+`films/<slug>/media/` 保存用于复现的选定素材和署名。`films/<slug>/candidate-media/`、`films/<slug>/renders/` 和 `dist/` 是本机生成目录。仓库根目录的 `.local/` 可放临时工作素材和试验输出。若某部影片是本机草稿，可在本机的 `.git/info/exclude` 加上它的完整影片目录路径。 [Git 忽略规则](../.gitignore) · [素材授权](../LICENSES/media.md)

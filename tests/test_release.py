@@ -41,9 +41,11 @@ class DistributionTests(unittest.TestCase):
             with ZipFile(path) as archive:
                 members = archive.namelist()
                 self.assertEqual({member.split("/")[0] for member in members}, {SKILL.name})
-                for relative in ("SKILL.md", "runtime/NOTICE", "runtime/LICENSE", "runtime/DIRECTOR.md"):
+                for relative in ("SKILL.md", "runtime/NOTICE", "runtime/LICENSE", "runtime/DIRECTOR.md",
+                                 "runtime/tools/make_film.py",
+                                 "runtime/styles/blockbuster-promo-video/templates/storyboard.schema.json"):
                     self.assertIn(f"{SKILL.name}/{relative}", members)
-                self.assertFalse(any("films" in member.split("/") for member in members))
+                self.assertFalse(any("films" in member.split("/") or member.endswith(".mp4") for member in members))
                 archive.extractall(temp)
             installed = Path(temp) / SKILL.name
             with patch.dict("os.environ", {"DENSITY_FILM_ROOT": ""}):
@@ -51,7 +53,7 @@ class DistributionTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertTrue(Path(result.stdout.strip()).samefile(installed / "runtime"))
             scripts = ("core/render/render_blockbuster.py", "tools/check_environment.py", "tools/fetch_media.py",
-                       "tools/smoke_test.py", "tools/verify_render.py")
+                       "tools/make_film.py", "tools/smoke_test.py", "tools/verify_render.py")
             for script in scripts:
                 result = run(installed / "runtime" / script, "--help", cwd=temp)
                 self.assertEqual(result.returncode, 0, result.stderr)
@@ -73,6 +75,21 @@ class DistributionTests(unittest.TestCase):
 
 
 class PreflightTests(unittest.TestCase):
+    def test_make_film_stops_at_preflight_and_preserves_a_previous_export(self):
+        storyboard = load_config(STARTER / "study.json")
+        storyboard["chapters"][0]["media_index"] = 99
+        with tempfile.TemporaryDirectory() as temp:
+            config = Path(temp) / "launch-film.json"
+            config.write_text(json.dumps(storyboard), encoding="utf-8")
+            output = config.parent / "renders" / "launch-film-archive.mp4"
+            output.parent.mkdir()
+            output.write_bytes(b"previous archive export")
+            result = run(ROOT / "tools/make_film.py", "--config", config, "--score", "archive", cwd=temp)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("chapters[0].media_index", result.stderr)
+            self.assertIn("stopped at check_environment.py", result.stderr)
+            self.assertEqual(output.read_bytes(), b"previous archive export")
+
     def test_missing_corrupt_or_unsupported_inputs_preserve_output(self):
         base = load_config(STARTER / "study.json")
         with tempfile.TemporaryDirectory() as temp:

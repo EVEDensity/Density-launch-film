@@ -1,10 +1,18 @@
-# Density Launch Film
+<h1 align="center">Density Launch Film</h1>
+
+<p align="center">
+  <a href="./docs/demo/2026_year_in_review_blockbuster.mp4?raw=true">
+    <img src="./docs/demo/2026_year_in_review_cover.jpg" width="800" alt="2026 年度回顾 · Density Launch Film 演示">
+  </a>
+  <br>
+  <a href="./docs/demo/2026_year_in_review_blockbuster.mp4?raw=true">2026 年度回顾 · 54 秒演示（MP4）</a>
+</p>
 
 把 JPEG、JSON 分镜和程序配乐渲染成五幕产品发布片或照片预告。Blockbuster 风格默认输出 **60 秒 · 128 BPM · 1280×720 · 30 fps · 双声道 MP4**。修改 `duration_sec` 和 `bpm` 后，五幕切点与 Original、Archive 两套配乐会按新的节拍重排。 [风格与样片](styleboard/README.md)
 
 ## 安装 Skill
 
-显示名称为 **Density Launch Film**，调用名为 `density-launch-film`。克隆并打开仓库根目录后，Codex、Google Antigravity、WorkBuddy 项目开发模式、Claude Code 和 Cursor 可加载项目技能。其他工作区可使用独立 ZIP，或从仓库复制完整的 Skill 文件夹。 [各客户端安装方式](docs/toolkit.md#安装-skill)
+显示名称为 **Density Launch Film**，调用名为 `density-launch-film`。克隆并打开仓库根目录后，Codex、Google Antigravity、WorkBuddy 项目开发模式、Claude Code 和 Cursor 可加载项目技能。其他工作区可下载独立 ZIP，或复制完整的 Skill 文件夹。 [下载 ZIP](https://github.com/EVEDensity/Density-launch-film/releases) · [各客户端安装方式](docs/toolkit.md#安装-skill)
 
 在 Agent 对话中可以说「用 Density Launch Film 渲染内置的 15 秒样片，验片后给我 MP4」。
 
@@ -22,9 +30,13 @@ uv run --no-project --python 3.12 --with-requirements requirements.txt python to
 
 ## 制作自己的影片
 
-1. 用模板创建 `films/<slug>/launch-film.json`，设置片长、BPM 和各幕字幕。 [分镜字段与五幕时间表](DIRECTOR.md#storyboard)
+1. 用模板创建 `films/<slug>/launch-film.json`，设置片长、BPM 和各幕字幕。支持 JSON Schema 的编辑器可以提示分镜字段。 [分镜字段与五幕时间表](DIRECTOR.md#storyboard)
 2. 按镜头准备 JPEG，确认题材、构图及署名。把选中的图片和来源记录放进该片的 `media/`。 [抓图与来源记录](DIRECTOR.md#prepare-media)
-3. 用实际分镜和素材预检、渲染。在 `renders/` 中验片并保留关键帧。 [渲染](DIRECTOR.md#render) · [验片](DIRECTOR.md#verify)
+3. 用下面的命令预检、渲染并验片。MP4 和验片图会写入该片的 `renders/`。加 `--score archive` 可使用 Archive 配乐。 [渲染](DIRECTOR.md#render) · [验片](DIRECTOR.md#verify)
+
+```sh
+uv run --no-project --python 3.12 --with-requirements requirements.txt python tools/make_film.py --config films/my-film/launch-film.json
+```
 
 ## 仓库结构
 

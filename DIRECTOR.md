@@ -26,6 +26,8 @@ With a Python 3.10+ virtual environment, run `python -m pip install -r requireme
 
 Copy the template into a film directory such as `films/my-film/`, then edit it for your brief. Use the bundled JPEGs for a demo. Name selected JPEGs `<key>.jpg` and preserve the storyboard's media order for index-based shots and the finale. [Storyboard template](styles/blockbuster-promo-video/templates/study.json) · [Practice assets](styles/blockbuster-promo-video/templates/media/)
 
+The template's `$schema` enables field completion and structural checks in compatible editors. For offline editing, point it to the bundled schema using a path relative to the storyboard. Preflight validates cross-field rules such as index bounds and duplicate media keys. [JSON Schema](styles/blockbuster-promo-video/templates/storyboard.schema.json)
+
 | Fields | Values |
 | --- | --- |
 | `duration_sec`, `bpm` | Positive numbers. Defaults are 60 seconds and 128 BPM. The five acts scale with duration and snap to the beat grid where possible. Use short copy and fewer chapters at shorter durations. |
@@ -58,7 +60,15 @@ The fetcher writes JPEGs and `credits.json` together after successful lookup and
 
 ## Render
 
-Preflight reads the complete storyboard, checks the fonts and decodes the local JPEGs. It reports the start frame of each act. Use the same font overrides for both commands.
+One command preflights the storyboard, fonts and prepared JPEGs, encodes the MP4 and verifies the result. For an installed Skill, pass the absolute path to the storyboard in your film workspace.
+
+```sh
+uv run --no-project --python 3.12 --with-requirements requirements.txt python tools/make_film.py --config films/my-film/launch-film.json
+```
+
+By default the command reads the JPEGs from `media/` beside the storyboard. It writes the MP4 to `renders/` and one frame per act to `renders/review/`. Use `--media` or `--output` to select other paths. An explicit output path ending in `.mp4` places the review folder beside that MP4.
+
+To run the stages separately, use these commands and the verification command below. Use the same font overrides in preflight and render.
 
 ```sh
 uv run --no-project --python 3.12 --with-requirements requirements.txt python tools/check_environment.py --config films/my-film/launch-film.json --media films/my-film/media
@@ -71,7 +81,7 @@ The font arguments are `--font-display` for the mask, headlines and stamps, `--f
 
 ### Choose a score
 
-The default `original` arrangement has a kick, arpeggio and snare build. Pass `--score archive` for tape clicks and the four-note Reel 01 theme. Use a distinct output path to keep both mixes.
+The default `original` arrangement has a kick, arpeggio and snare build. Pass `--score archive` for tape clicks and the four-note Reel 01 theme. The one-command workflow adds `-archive` to the default filename for that score.
 
 ## Verify
 

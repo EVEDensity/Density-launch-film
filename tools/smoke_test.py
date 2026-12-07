@@ -4,22 +4,17 @@ import argparse
 import json
 from pathlib import Path
 import subprocess
-import sys
 from tempfile import TemporaryDirectory
 
+from make_film import ROOT, SCORES, make_film
 
-ROOT = Path(__file__).resolve().parents[1]
 STARTER = ROOT / "styles/blockbuster-promo-video/templates"
-
-
-def run(script, *args):
-    subprocess.run([sys.executable, str(ROOT / script), *map(str, args)], check=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True, help="Output folder for the sample MP4 and review frames")
-    parser.add_argument("--score", choices=("original", "archive"), default="original")
+    parser.add_argument("--score", choices=SCORES, default="original")
     args = parser.parse_args()
     out = args.out.resolve()
     video = out / f"density-smoke-{args.score}.mp4"
@@ -30,10 +25,7 @@ def main():
         with TemporaryDirectory(prefix="density-smoke-") as temp:
             config = Path(temp) / "study.json"
             config.write_text(json.dumps(storyboard), encoding="utf-8")
-            inputs = ("--config", config, "--media", STARTER / "media")
-            run("tools/check_environment.py", *inputs)
-            run("core/render/render_blockbuster.py", *inputs, "--output", video, "--score", args.score)
-            run("tools/verify_render.py", *inputs, "--video", video, "--frames-dir", out / "review")
+            make_film(config, STARTER / "media", video, args.score)
     except subprocess.CalledProcessError as exc:
         parser.exit(1, f"Smoke test stopped at {Path(exc.cmd[1]).name} (exit code {exc.returncode}).\n")
     except (OSError, ValueError) as exc:

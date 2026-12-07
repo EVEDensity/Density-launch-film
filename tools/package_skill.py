@@ -17,8 +17,9 @@ RUNTIME_SOURCES = (
     "LICENSE", "NOTICE", "DIRECTOR.md", "requirements.txt",
     "core/render/archive_score.py", "core/render/fonts.py", "core/render/photos.py",
     "core/render/render_blockbuster.py", "core/render/storyboard.py",
-    "tools/check_environment.py", "tools/fetch_media.py", "tools/smoke_test.py", "tools/verify_render.py",
-    "styles/blockbuster-promo-video/STYLE.md", f"{STARTER}/study.json",
+    "tools/check_environment.py", "tools/fetch_media.py", "tools/make_film.py",
+    "tools/smoke_test.py", "tools/verify_render.py",
+    "styles/blockbuster-promo-video/STYLE.md", f"{STARTER}/storyboard.schema.json", f"{STARTER}/study.json",
     f"{STARTER}/media/grain.jpg", f"{STARTER}/media/ridge.jpg",
 )
 CODEX_METADATA = "agents/openai.yaml"

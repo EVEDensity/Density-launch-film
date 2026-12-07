@@ -85,3 +85,28 @@ jobs:
       - name: Preflight the Chinese captions and JPEGs
         if: runner.os == 'Linux'
         run: python tools/check_environment.py --config films/density-launch/launch-film.json --media films/density-launch/media
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [package, verify]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.package.outputs.artifact-id }}
+          path: ${{ runner.temp }}/density-release
+          skip-decompress: true
+      - name: Publish the verified Skill ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          archive="$RUNNER_TEMP/density-release/density-launch-film-${GITHUB_REF_NAME}.zip"
+          if [ ! -f "$archive" ]; then
+            echo 'The tag must match the version in plugin/.claude-plugin/plugin.json.' >&2
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" "$archive" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --generate-notes --title "Density Launch Film $GITHUB_REF_NAME"
