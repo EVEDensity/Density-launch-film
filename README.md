@@ -1,6 +1,6 @@
 <div align="center">
 
-https://github.com/user-attachments/assets/aec73397-6c4a-4fd3-ab59-d05ff1f10844
+https://github.com/user-attachments/assets/edd64154-875a-46ec-8604-bb37e52c9020
 
 </div>
 
@@ -10,7 +10,13 @@ https://github.com/user-attachments/assets/aec73397-6c4a-4fd3-ab59-d05ff1f10844
 
 ## 安装 Skill
 
-显示名称为 **Density Launch Film**，调用名为 `density-launch-film`。克隆并打开仓库根目录后，Codex、Google Antigravity、WorkBuddy 项目开发模式、Claude Code 和 Cursor 可加载项目技能。其他工作区可下载独立 ZIP，或复制完整的 Skill 文件夹。 [下载 ZIP](https://github.com/EVEDensity/Density-launch-film/releases) · [各客户端安装方式](docs/toolkit.md#安装-skill)
+装有 Node.js 和 npm 时，在目标项目目录运行这一条命令，将独立 Skill 安装到 Codex。
+
+```sh
+npx --yes skills add https://github.com/EVEDensity/Density-launch-film/releases/download/v2.1.0/density-launch-film-v2.1.0.zip --skill density-launch-film --agent codex --copy --yes
+```
+
+打开新会话后调用 `$density-launch-film`。Google Antigravity、Claude Code、Cursor 和 WorkBuddy Code CLI 可替换命令里的 `--agent codex`。WorkBuddy 桌面版可直接导入 ZIP。 [下载 ZIP](https://github.com/EVEDensity/Density-launch-film/releases/latest) · [各客户端安装方式](docs/toolkit.md#安装-skill)
 
 在 Agent 对话中可以说「用 Density Launch Film 渲染内置的 15 秒样片，验片后给我 MP4」。
 
