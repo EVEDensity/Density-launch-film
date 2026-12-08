@@ -23,8 +23,8 @@ from bauhaus import STYLE as BAUHAUS_STYLE, TEMPLATE as BAUHAUS_TEMPLATES, frame
 from storyboard import Timeline, load_config, media_entries, validate_storyboard
 
 
-def run(*args, cwd=None):
-    return subprocess.run([sys.executable, *map(str, args)], cwd=cwd, capture_output=True, text=True)
+def run(*args, cwd=None, encoding=None):
+    return subprocess.run([sys.executable, *map(str, args)], cwd=cwd, capture_output=True, text=True, encoding=encoding)
 
 
 class DistributionTests(unittest.TestCase):
@@ -100,21 +100,22 @@ class DistributionTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
 
             catalog_cli = installed / "runtime/tools/case_catalog.py"
-            menu = run(catalog_cli, "--styles", cwd=temp)
-            self.assertEqual(menu.returncode, 0, menu.stderr)
-            options = menu.stdout.splitlines()
-            self.assertEqual(len(options), 2)
-            self.assertTrue(options[0].startswith("1. Blockbuster"))
-            self.assertTrue(options[1].startswith("2. Bauhaus 3D Reel"))
-            for style, query, expected in (
-                ("blockbuster-promo-video", "logo", {"reel-01"}),
-                ("bauhaus-3d-reel", "photo", {"brand-reveal"}),
-            ):
-                with self.subTest(style=style):
-                    cases = run(catalog_cli, "--style", style, "--query", query, cwd=temp)
-                    self.assertEqual(cases.returncode, 0, cases.stderr)
-                    case_ids = {line.split()[0] for line in cases.stdout.splitlines() if " | " in line}
-                    self.assertEqual(case_ids, expected)
+            with patch.dict("os.environ", {"PYTHONIOENCODING": "cp1252"}):
+                menu = run(catalog_cli, "--styles", cwd=temp, encoding="utf-8")
+                self.assertEqual(menu.returncode, 0, menu.stderr)
+                options = menu.stdout.splitlines()
+                self.assertEqual(len(options), 2)
+                self.assertTrue(options[0].startswith("1. Blockbuster 五幕发布片"))
+                self.assertTrue(options[1].startswith("2. Bauhaus 3D Reel"))
+                for style, query, expected in (
+                    ("blockbuster-promo-video", "logo", {"reel-01"}),
+                    ("bauhaus-3d-reel", "photo", {"brand-reveal"}),
+                ):
+                    with self.subTest(style=style):
+                        cases = run(catalog_cli, "--style", style, "--query", query, cwd=temp, encoding="utf-8")
+                        self.assertEqual(cases.returncode, 0, cases.stderr)
+                        case_ids = {line.split()[0] for line in cases.stdout.splitlines() if " | " in line}
+                        self.assertEqual(case_ids, expected)
 
     def test_claude_plugin_distributes_the_same_skill(self):
         with tempfile.TemporaryDirectory() as temp:

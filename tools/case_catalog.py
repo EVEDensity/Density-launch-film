@@ -127,6 +127,8 @@ def search(catalog, brief, *, style_id=None):
 
 
 if __name__ == "__main__":
+    # Keep Chinese labels readable when Windows redirects stdout to a pipe.
+    sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__)
     catalog = read_catalog()
     mode = parser.add_mutually_exclusive_group()
